@@ -82,28 +82,29 @@ test("tab bar: fixed order, hidden tabs removed, Home always, Dashboard or Regis
 test("side menu follows the same rules; guests get no Dashboard or My pass", () => {
   const m = (role: ViewerRole, visibility: Visibility) =>
     labels(buildMainMenu({ ready: true, role, visibility }));
-  assert.deepEqual(m("guest", all("hidden")), ["Home", "Register"]);
-  assert.deepEqual(m("participant", all("hidden")), ["Home", "Dashboard", "Register", "My pass"]);
+  assert.deepEqual(m("guest", all("hidden")), ["Home"]);
+  assert.deepEqual(m("participant", all("hidden")), ["Home", "Dashboard", "My pass"]);
   assert.deepEqual(m("admin", all("hidden")), [
     "Home",
     "Schedule",
     "Medals",
     "Venues",
     "Dashboard",
-    "Register",
     "My pass",
   ]);
 });
 
 test("staff menu: admin sees Admin, a POC sees POC approvals only, others see nothing", () => {
   assert.deepEqual(labels(buildStaffMenu("admin")), [
-    "Results",
+    "Check-in",
+    "Schedule",
+    "Venues",
     "Payments",
     "POC approvals",
     "Admin",
     "Settings",
   ]);
-  assert.deepEqual(labels(buildStaffMenu("staff")), ["POC approvals"]);
+  assert.deepEqual(labels(buildStaffMenu("staff")), ["Check-in", "POC approvals"]);
   assert.deepEqual(buildStaffMenu("participant"), []);
   assert.deepEqual(buildStaffMenu("guest"), []);
 });
