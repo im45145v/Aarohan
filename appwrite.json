@@ -1,0 +1,98 @@
+{
+  "projectId": "",
+  "projectName": "Aarohan",
+  "functions": [
+    {
+      "$id": "approve-registration",
+      "name": "approve-registration",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/approve-registration",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "create-registration",
+      "name": "create-registration",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/create-registration",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "email-gateway-skeleton",
+      "name": "email-gateway-skeleton",
+      "runtime": "node-20.0",
+      "execute": ["any"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/email-gateway-skeleton",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "razorpay-create-order",
+      "name": "razorpay-create-order",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/razorpay-create-order",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "RAZORPAY_KEY_ID": "",
+        "RAZORPAY_KEY_SECRET": ""
+      }
+    },
+    {
+      "$id": "razorpay-verify",
+      "name": "razorpay-verify",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/razorpay-verify",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "RAZORPAY_KEY_SECRET": ""
+      }
+    },
+    {
+      "$id": "razorpay-webhook",
+      "name": "razorpay-webhook",
+      "runtime": "node-20.0",
+      "execute": ["any"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/razorpay-webhook",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "RAZORPAY_WEBHOOK_SECRET": ""
+      }
+    },
+    {
+      "$id": "set-college-logo",
+      "name": "set-college-logo",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/set-college-logo",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "set-visibility",
+      "name": "set-visibility",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/set-visibility",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    }
+  ]
+}
