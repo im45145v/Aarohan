@@ -31,6 +31,7 @@
 @layer base {
   /* Photo overlays stay dark in both themes. */
   :root {
+    --dock: calc(112px + env(safe-area-inset-bottom, 0px));
     --poster-bg: #07090a;
     --poster-bg-2: #0a0c0d;
     --on-photo-muted: #c9cdd0;
@@ -502,7 +503,8 @@
     width: 100%;
     max-width: 760px;
     flex: 1;
-    padding: 8px 20px 120px;
+    /* Clear the floating tab bar / register footer so the last content can scroll above it. */
+    padding: 8px 20px var(--dock);
   }
   @media (min-width: 1024px) {
     .page {
@@ -1204,6 +1206,9 @@
     inset: 0;
     background: linear-gradient(0deg, rgba(10, 12, 13, 0.85), rgba(10, 12, 13, 0.15));
   }
+  .medal-hero .mh-title {
+    padding: 18px 20px 0;
+  }
   .leader {
     position: absolute;
     left: 14px;
@@ -1213,6 +1218,19 @@
     padding: 16px;
     z-index: 3;
     color: var(--fg);
+  }
+  /* Pull the photo behind the floating glass header on Register and Medals. */
+  @media (max-width: 1023px) {
+    .photo-head,
+    .medal-hero {
+      margin: -8px -20px 0;
+    }
+    .photo-head .inner {
+      padding: 76px 20px 52px;
+    }
+    .medal-hero .mh-title {
+      padding: 76px 20px 0;
+    }
   }
   @media (min-width: 1024px) {
     .photo-head,

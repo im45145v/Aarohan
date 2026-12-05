@@ -49,7 +49,7 @@ export default function HomePage() {
             </h1>
           </div>
         </section>
-        <div className="mx-auto max-w-[760px] px-5 pt-4 pb-[120px]">
+        <div className="mx-auto max-w-[760px] px-5 pt-4 pb-(--dock)">
           <p className="dv">
             <CalendarDays size={17} strokeWidth={2} aria-hidden="true" />
             <span>25 to 27 Dec 2026</span>

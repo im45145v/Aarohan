@@ -148,8 +148,7 @@ export function MedalTable() {
         {up ? (
           <>
             {" "}
-            Updated {up.day}
-            <sup>{up.suffix}</sup> {up.month}, {up.time}.
+            Updated {up.day} {up.month}, {up.time}.
           </>
         ) : null}
       </p>
@@ -178,7 +177,7 @@ function MedalHero({ children }: { children?: React.ReactNode }) {
       {/* PLACEHOLDER PHOTO: replace with real fest photo */}
       <Image src={PHOTO_TEAM.src} alt="" fill sizes="(min-width: 1024px) 980px, 100vw" />
       <div className="scr" />
-      <div className="relative z-[2] flex items-start justify-between px-5 pt-[18px]">
+      <div className="mh-title relative z-[2] flex items-start justify-between">
         <h1 className="d it" style={{ fontSize: 40, lineHeight: 1 }}>
           Medal table
         </h1>

@@ -208,35 +208,36 @@ function RegisterForm() {
             </small>
           </div>
 
-          <div className={`${mb} grid grid-cols-2 gap-2.5`}>
-            <div>
-              <label htmlFor="college" className="f-label">
-                College
-              </label>
-              <div className="relative">
-                <select
-                  id="college"
-                  value={college}
-                  onChange={(e) => setCollege(e.target.value)}
-                  className="field"
-                >
-                  <option value="" disabled>
-                    Select college
+          <div className={mb}>
+            <label htmlFor="college" className="f-label">
+              College
+            </label>
+            <div className="relative">
+              <select
+                id="college"
+                value={college}
+                onChange={(e) => setCollege(e.target.value)}
+                className="field"
+              >
+                <option value="" disabled>
+                  Select college
+                </option>
+                {COLLEGES.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
                   </option>
-                  {COLLEGES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={16}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-                />
-              </div>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                strokeWidth={2}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
+              />
             </div>
+          </div>
+
+          <div className={mb}>
             <fieldset>
               <legend className="f-label">Gender</legend>
               <div className="seg">
@@ -295,7 +296,6 @@ function RegisterForm() {
         </div>
       </Frame>
 
-      <div className="mx-auto h-[100px] max-w-[640px] lg:hidden" aria-hidden />
       <div className="reg-foot glass mx-auto max-w-[640px]">
         <div>
           <p className="text-fg-2 text-caption">Fee per person</p>

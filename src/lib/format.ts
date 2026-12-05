@@ -16,7 +16,7 @@ export function ordinalSuffix(n: number): string {
   return ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
 }
 
-/** Parts for "Updated 26<sup>th</sup> Dec, 16:05". */
+/** Parts for "Updated 26 Dec, 16:05". */
 export function updatedParts(iso: string): { day: number; suffix: string; month: string; time: string } {
   const d = new Date(iso);
   const day = Number(new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: TZ }).format(d));
