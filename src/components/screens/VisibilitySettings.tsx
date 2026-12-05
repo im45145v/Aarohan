@@ -85,7 +85,7 @@ export function VisibilitySettings() {
             >
               <div className="flex items-center gap-2.5">
                 <NavIcon route={p.href} size={20} />
-                <h2 className="text-body font-bold">{p.label}</h2>
+                <p className="text-body font-bold">{p.label}</p>
                 <span className="text-text-3 text-caption ml-auto">{p.href}</span>
               </div>
               <div
@@ -125,7 +125,7 @@ export function VisibilitySettings() {
         </p>
       ) : null}
 
-      <div className="border-line-dark bg-charcoal fixed inset-x-0 bottom-0 z-40 border-t px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:left-[248px]">
+      <div className="border-line-dark bg-charcoal fixed inset-x-0 bottom-[72px] z-30 border-t px-5 pt-3 pb-3 md:bottom-0 md:left-[248px] md:pb-5">
         <div className="mx-auto max-w-3xl md:px-3">
           <p className="text-text-3 text-caption mb-2.5">
             {changes.length === 0
@@ -150,9 +150,9 @@ export function VisibilitySettings() {
         aria-labelledby="confirm-title"
         className="bg-charcoal-2 text-paper border-line-dark rounded-2 m-auto w-[min(92vw,380px)] border p-5 backdrop:bg-black/60"
       >
-        <h2 id="confirm-title" className="text-body mb-1 font-bold">
+        <p id="confirm-title" className="text-body mb-1 font-bold">
           {confirmTitle}
-        </h2>
+        </p>
         <p className="text-text-2 text-body mb-4">Everyone will see {names.length === 1 ? "it" : "them"}.</p>
         <div className="flex gap-2.5">
           <button
