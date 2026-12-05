@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TABS } from "./nav";
+import { NavIcon } from "./NavIcon";
+import { TABS, activeHref } from "./nav";
 
-/** Mobile bottom tab bar. Hidden from md up, where the header nav takes over. */
+/**
+ * Mobile bottom tab bar: 22px icon with the label underneath. The active tab
+ * is a Court Blue pill with a white icon. Hidden from md up (side menu takes
+ * over) and on /register, where a sticky action bar replaces it.
+ */
 export function BottomTabBar() {
   const pathname = usePathname();
+  if (pathname.startsWith("/register")) return null;
+  const active = activeHref(pathname, TABS);
   return (
     <nav
       aria-label="Primary"
@@ -14,20 +21,23 @@ export function BottomTabBar() {
     >
       <ul className="grid grid-cols-5">
         {TABS.map((t) => {
-          const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
+          const on = t.href === active;
           return (
             <li key={t.href}>
               <Link
                 href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={`text-caption flex h-14 flex-col items-center justify-center font-bold ${
-                  active ? "text-paper" : "text-text-3"
+                aria-current={on ? "page" : undefined}
+                className={`text-caption flex flex-col items-center justify-center gap-[5px] pt-2.5 pb-2 font-bold ${
+                  on ? "text-paper" : "text-text-3"
                 }`}
               >
                 <span
-                  aria-hidden
-                  className={`mb-1 h-1 w-6 rounded-full ${active ? "bg-paper" : "bg-transparent"}`}
-                />
+                  className={`flex h-[30px] w-[52px] items-center justify-center rounded-full ${
+                    on ? "bg-blue text-white" : ""
+                  }`}
+                >
+                  <NavIcon route={t.href} size={22} />
+                </span>
                 {t.label}
               </Link>
             </li>

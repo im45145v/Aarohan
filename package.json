@@ -12,12 +12,15 @@
     "format:check": "prettier --check .",
     "appwrite:setup": "tsx scripts/appwrite-setup.ts",
     "appwrite:seed": "tsx scripts/seed-placeholders.ts",
-    "appwrite:verify": "tsx scripts/appwrite-verify.ts"
+    "appwrite:verify": "tsx scripts/appwrite-verify.ts",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "appwrite": "^29.5.0",
+    "lucide-react": "^1.88.0",
     "next": "16.5.0",
     "node-appwrite": "^32.6.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -25,6 +28,7 @@
     "@netlify/plugin-nextjs": "^5.16.10",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "^18.0.10",

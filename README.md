@@ -42,16 +42,17 @@ rows, documentSecurity → rowSecurity. The code uses the new names.
 
 Copy `.env.example` to `.env.local`. Never commit real keys.
 
-| Variable                                                            | Where                    | Purpose                                                                                                                                                  |
-| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                                      |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                                       |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                                   |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                              |
-| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy/deletion contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
-| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                                       |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                              |
-| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                                  |
+| Variable                                                            | Where                    | Purpose                                                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                             |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                              |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                          |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                     |
+| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                              |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                     |
+| `NEXT_PUBLIC_FEE_INR`                                               | Netlify, local           | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
+| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                         |
 
 `COMMITTEE_EMAIL` is read at build time for the static privacy notice, so
 redeploy after changing it.
@@ -65,7 +66,35 @@ npm run lint         # ESLint, zero warnings
 npm run typecheck    # next typegen + tsc
 npm run build
 npm run format       # Prettier
+npm test             # unit tests (tsx --test)
 ```
+
+## Screens, sign-in and dev flags
+
+Mobile-first screens follow Ludo's mocks (`screens.html`) with tokens from
+`src/styles/tokens.css`: Home, Register, Schedule (live timeline), Medals,
+Venues (`/venues/[slug]` deep links), Dashboard, and a 5-tab bar plus a desktop
+side menu. Every menu item gets an icon from one file, `src/components/NavIcon.tsx`
+(lucide-react, 2px stroke, `currentColor`).
+
+- Public pages fetch through the Appwrite web SDK with no session. Medals read
+  only `published` results.
+- Sign-in is passwordless: email OTP (`createEmailToken` + `createSession`) or a
+  magic link whose callback is `${NEXT_PUBLIC_SITE_URL}/auth/callback`.
+- `/dashboard` redirects to `/sign-in` without a session (client-side gate;
+  Appwrite row permissions are the real protection).
+- Registration is created by the `create-registration` Function (functions/),
+  because a browser cannot grant POC-team permissions. It must be deployed
+  with Function ID `create-registration` and execute access `users`.
+- The Appwrite project needs each site hostname (localhost, the Netlify domain)
+  added as a **Web platform**, or browsers block the SDK calls.
+
+Dev-only flags (ignored when `NODE_ENV=production`): `NEXT_PUBLIC_DEV_FIXTURES=1`
+shows sample events/venues/results; `NEXT_PUBLIC_AUTH_MOCK=1` fakes sign-in
+(code `123456`, no emails sent); `NEXT_PUBLIC_AUTH_MOCK_SIGNED_IN_AS=admin@example.com`
+starts signed in (`admin@` sees staff menu, `pending@` shows a pending registration).
+
+`npm test` runs the registration-validation and medal-ranking unit tests.
 
 ## Appwrite setup and seed
 

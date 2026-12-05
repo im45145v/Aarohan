@@ -1,0 +1,38 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { RibbonLoader } from "./Ribbon";
+
+/**
+ * Client-side session gate. Appwrite sessions live in the browser, so the
+ * redirect happens here; the data itself is protected by Appwrite row
+ * permissions, which hold even if this gate is bypassed.
+ */
+export function RequireSession({ next, children }: { next: string; children: ReactNode }) {
+  const { status } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (status === "guest") router.replace(`/sign-in?next=${encodeURIComponent(next)}`);
+  }, [status, next, router]);
+
+  if (status !== "user")
+    return <RibbonLoader label={status === "guest" ? "Taking you to sign in" : "Loading"} />;
+  return <>{children}</>;
+}
+
+/** Staff gate: POC or admin only. Shows a plain notice to everyone else. */
+export function RequireStaff({ next, children }: { next: string; children: ReactNode }) {
+  const { status, roles } = useAuth();
+  return (
+    <RequireSession next={next}>
+      {status === "user" && !roles.isStaff ? (
+        <p className="text-text-2 text-body">This area is for the organising committee and college POCs.</p>
+      ) : (
+        children
+      )}
+    </RequireSession>
+  );
+}

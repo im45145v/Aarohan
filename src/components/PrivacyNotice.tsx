@@ -1,40 +1,30 @@
 import { getCommitteeEmail } from "@/config/env";
 
 /**
- * Short privacy notice shown before the registration submit button.
- * The contact address comes from COMMITTEE_EMAIL, the same value used as the
- * SMTP sender and reply-to. Using that address on this notice is approved.
+ * "Your data" card on the registration screen. Copy is from Ludo's mock
+ * (screens.html). The contact is COMMITTEE_EMAIL, the same value used as the
+ * SMTP sender and reply-to.
  */
 export function PrivacyNotice() {
   const email = getCommitteeEmail();
   return (
-    <section aria-labelledby="privacy-title" className="border-line-dark bg-charcoal-2 rounded-3 border p-4">
-      <h2 id="privacy-title" className="text-title">
-        Your data
-      </h2>
-      <ul className="text-text-2 mt-2 list-disc space-y-1 pl-5">
-        <li>
-          The Sports Committee of IIM Ranchi uses your details only to run Aarohan 3.0: registration,
-          fixtures, check-in and results.
-        </li>
-        <li>
-          Your gender is used only to place you in men&apos;s or women&apos;s categories. It is never shown
-          publicly.
-        </li>
-        <li>Your phone number and email are never shown on any public page.</li>
-        <li>Your college&apos;s POC and the organising committee can see your registration.</li>
-        <li>
-          To see, correct or delete your data, write to{" "}
-          {email ? (
-            <a className="text-paper font-bold underline" href={`mailto:${email}`}>
-              {email}
-            </a>
-          ) : (
-            "the Sports Committee"
-          )}
-          .
-        </li>
-      </ul>
+    <section
+      aria-label="Your data"
+      className="bg-charcoal-2 border-line-dark rounded-2 text-caption border p-3 leading-[1.5]"
+    >
+      <p className="mb-1 font-bold">Your data</p>
+      <p className="text-text-2">
+        We use your details to run the fest and place you in the right category. Gender is never shown
+        publicly. Questions:{" "}
+        {email ? (
+          <a className="text-paper font-bold underline" href={`mailto:${email}`}>
+            {email}
+          </a>
+        ) : (
+          "the committee email"
+        )}
+        .
+      </p>
     </section>
   );
 }

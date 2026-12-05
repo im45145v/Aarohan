@@ -1,0 +1,182 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback } from "react";
+import { collegeBySlug } from "@/data/colleges";
+import { sportShortLabel } from "@/data/sports";
+import {
+  fetchEvents,
+  fetchMyPayment,
+  fetchMyRegistration,
+  fetchPaymentSettings,
+  fetchVenues,
+} from "@/lib/appwrite/data";
+import type { PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { formatInr, timeIST } from "@/lib/format";
+import { useResource } from "@/lib/useResource";
+import { useStarred } from "@/lib/useStarred";
+import { RibbonBar, RibbonLoader } from "@/components/Ribbon";
+import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
+import { QrCode } from "./QrCode";
+
+function registrationPill(status: RegistrationRow["status"]) {
+  if (status === "approved") return <StatusPill tone="good">Approved</StatusPill>;
+  if (status === "rejected") return <StatusPill tone="pending">Not approved</StatusPill>;
+  return <StatusPill tone="pending">Waiting for POC</StatusPill>;
+}
+
+function paymentPill(p: PaymentRow | null) {
+  if (!p || p.status === "pending") return <StatusPill tone="pending">Not paid yet</StatusPill>;
+  if (p.status === "verified") return <StatusPill tone="good">Paid</StatusPill>;
+  if (p.status === "submitted") return <StatusPill tone="pending">UTR under review</StatusPill>;
+  if (p.status === "refunded") return <StatusPill tone="pending">Refunded</StatusPill>;
+  return <StatusPill tone="pending">Needs attention</StatusPill>;
+}
+
+/** Participant dashboard: pass, per-event status, payment and starred matches. Reads only the signed-in user's rows. */
+export function Dashboard() {
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const reg = useResource(useCallback(() => fetchMyRegistration(userId), [userId]));
+  const regId = reg.data?.$id ?? "";
+  const payment = useResource(
+    useCallback(() => (regId ? fetchMyPayment(regId) : Promise.resolve(null)), [regId]),
+  );
+  const settings = useResource(fetchPaymentSettings);
+  const events = useResource(fetchEvents);
+  const venues = useResource(fetchVenues);
+  const starred = useStarred();
+
+  if (reg.loading) return <RibbonLoader />;
+  if (reg.error) {
+    return (
+      <EmptyState title="Your registration can't load right now.">
+        Check your connection and try again in a moment.
+      </EmptyState>
+    );
+  }
+  if (!reg.data) {
+    return (
+      <EmptyState title="You haven't registered yet.">
+        Pick your sports and your pass appears here.{" "}
+        <Link href="/register" className="text-paper font-bold underline">
+          Register now
+        </Link>
+      </EmptyState>
+    );
+  }
+
+  const r = reg.data;
+  const college = collegeBySlug(r.collegeId);
+  const passCode = `AR3-${r.$id.slice(-6).toUpperCase()}`;
+  const starredEvents = (events.data ?? [])
+    .filter((e) => starred.has(e.$id))
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const venueName = (id?: string | null) =>
+    (venues.data ?? []).find((v) => v.slug === id || v.$id === id)?.name;
+  const paid = payment.data?.status === "verified" || payment.data?.status === "submitted";
+
+  return (
+    <div>
+      <section id="pass" aria-label="Athlete pass" className="bg-paper text-ink rounded-2 overflow-hidden">
+        <div className="flex items-start justify-between px-4 pt-4 pb-2.5">
+          <div>
+            <p className="date-lockup text-caption text-ink-2">Athlete pass</p>
+            <p className="font-display text-title mt-1.5 uppercase">{user?.name || "Your name"}</p>
+            <p className="text-ink-2 text-caption">
+              {college?.name ?? r.collegeId} · {passCode}
+            </p>
+          </div>
+          <Image src="/brand/aarohan-favicon.svg" alt="" width={34} height={34} />
+        </div>
+        <div className="grid place-items-center pt-1.5 pb-3.5">
+          {r.status === "approved" ? (
+            <>
+              <QrCode value={passCode} size={150} />
+              <p className="text-ink-2 text-caption mt-1.5">Show at the gate</p>
+            </>
+          ) : (
+            <div className="border-ink-2 text-ink-2 text-caption rounded-1 grid h-[150px] w-[150px] place-items-center border border-dashed p-3 text-center">
+              Your QR appears once a POC approves your registration
+            </div>
+          )}
+        </div>
+        <RibbonBar />
+      </section>
+
+      <Kicker className="text-text-2 mt-[18px] mb-2.5">Your events</Kicker>
+      <ul className="space-y-2">
+        {r.sports.map((s) => (
+          <Row key={s} label={sportShortLabel(s)}>
+            {registrationPill(r.status)}
+          </Row>
+        ))}
+        <Row label="Payment">{paymentPill(payment.data ?? null)}</Row>
+      </ul>
+
+      {!paid && settings.data?.upiId ? (
+        <section
+          aria-label="How to pay"
+          className="bg-charcoal-2 border-line-dark rounded-2 mt-3 border p-3.5"
+        >
+          <p className="text-body font-bold">Pay {formatInr(settings.data.amount)} by UPI</p>
+          <p className="text-text-2 text-body mt-1">
+            UPI ID <strong className="text-paper">{settings.data.upiId}</strong>
+            {settings.data.payeeName ? <> · {settings.data.payeeName}</> : null}
+          </p>
+          {/* TODO: UTR submission (needs a Function; payments are not client-writable). */}
+          <p className="text-text-3 text-caption mt-1">
+            UTR submission opens soon. Keep your payment receipt.
+          </p>
+        </section>
+      ) : null}
+
+      <Kicker className="text-text-2 mt-[18px] mb-2.5">Starred matches</Kicker>
+      {starredEvents.length === 0 ? (
+        <EmptyState title="No starred matches yet.">
+          Tap the diamond on a match in the{" "}
+          <Link href="/schedule" className="underline">
+            schedule
+          </Link>{" "}
+          to keep it here.
+        </EmptyState>
+      ) : (
+        <ul className="space-y-2">
+          {starredEvents.map((e) => (
+            <li
+              key={e.$id}
+              className="bg-charcoal-2 border-line-dark rounded-2 flex items-center gap-3.5 border p-3.5"
+            >
+              <p className="font-display text-[22px] leading-none">{timeIST(e.start)}</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-body font-bold">
+                  {sportShortLabel(e.sport)}
+                  {e.round ? ` · ${e.round}` : ""}
+                </p>
+                <p className="text-text-3 text-caption">
+                  {e.day} Dec{venueName(e.venueId) ? ` · ${venueName(e.venueId)}` : ""}
+                </p>
+              </div>
+              <DiamondStar
+                on
+                label={`Unstar ${sportShortLabel(e.sport)}`}
+                onToggle={() => starred.toggle(e.$id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <li className="bg-charcoal-2 border-line-dark rounded-2 flex items-center justify-between border px-3.5 py-3">
+      <span className="text-body font-bold">{label}</span>
+      {children}
+    </li>
+  );
+}

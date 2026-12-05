@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
 import { Montserrat } from "next/font/google";
 import { publicConfig } from "@/config/env";
 import { FEST } from "@/data/fest";
-import { SiteHeader } from "@/components/SiteHeader";
+import { MobileHeader } from "@/components/MobileHeader";
+import { SideMenu } from "@/components/SideMenu";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import "./globals.css";
 
@@ -40,17 +43,31 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${anton.variable} ${montserrat.variable} h-full antialiased`}>
       <body className="bg-charcoal text-paper flex min-h-full flex-col">
-        <a
-          href="#main"
-          className="bg-paper text-ink sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-        >
-          Skip to content
-        </a>
-        <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 md:pb-8">
-          {children}
-        </main>
-        <BottomTabBar />
+        <AuthProvider>
+          <a
+            href="#main"
+            className="bg-paper text-ink sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          >
+            Skip to content
+          </a>
+          <Suspense fallback={null}>
+            <SideMenu />
+          </Suspense>
+          <div className="flex min-h-full flex-1 flex-col md:pl-[248px]">
+            <Suspense fallback={null}>
+              <MobileHeader />
+            </Suspense>
+            <main
+              id="main"
+              className="mx-auto w-full max-w-3xl flex-1 px-5 pt-2 pb-28 md:px-8 md:pt-10 md:pb-12"
+            >
+              {children}
+            </main>
+          </div>
+          <Suspense fallback={null}>
+            <BottomTabBar />
+          </Suspense>
+        </AuthProvider>
       </body>
     </html>
   );

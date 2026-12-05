@@ -124,6 +124,13 @@ export const SCHEMA: TableDef[] = [
       { type: "varchar", key: "venueId", size: 64 },
       { type: "varchar", key: "title", size: 128 },
       { type: "enum", key: "status", elements: EVENT_STATUS, default: "scheduled" },
+      // Head-to-head fixtures only. Leave empty for heats, Chess boards, etc.
+      { type: "varchar", key: "homeCollegeId", size: 64 },
+      { type: "varchar", key: "awayCollegeId", size: 64 },
+      { type: "integer", key: "homeScore", min: 0 },
+      { type: "integer", key: "awayScore", min: 0 },
+      { type: "varchar", key: "round", size: 64 },
+      { type: "varchar", key: "progress", size: 64 },
     ],
     indexes: [
       { key: "day_start", type: "key", columns: ["day", "start"] },
@@ -143,6 +150,8 @@ export const SCHEMA: TableDef[] = [
       { type: "float", key: "mapX", min: 0, max: 100 },
       { type: "float", key: "mapY", min: 0, max: 100 },
       { type: "varchar", key: "slug", size: 64, required: true },
+      // Optional directions link (Google Maps etc.). Provided by the committee.
+      { type: "varchar", key: "mapsUrl", size: 512 },
     ],
     indexes: [{ key: "slug_unique", type: "unique", columns: ["slug"] }],
   },

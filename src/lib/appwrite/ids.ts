@@ -18,6 +18,9 @@ export const BUCKETS = {
 
 export const SETTINGS_PAYMENT_ROW_ID = "payment";
 
+/** Appwrite Function that creates the signed-in user's registration row with the right permissions. */
+export const REGISTER_FUNCTION_ID = "create-registration";
+
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;

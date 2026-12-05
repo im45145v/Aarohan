@@ -48,3 +48,13 @@ export function sportLabel(id: string): string {
   const s = SPORT_EVENTS.find((e) => e.id === id);
   return s ? `${s.sport} · ${s.format}` : id;
 }
+
+const FORMAT_SHORT: Record<string, string> = { Men: "M", Women: "W", "Men & Women": "M+W" };
+
+/** Compact label as in the mocks: "Badminton (W)", "Athletics (M+W)", "Chess". */
+export function sportShortLabel(id: string): string {
+  const s = SPORT_EVENTS.find((e) => e.id === id);
+  if (!s) return id;
+  const short = FORMAT_SHORT[s.format];
+  return short ? `${s.sport} (${short})` : s.sport;
+}

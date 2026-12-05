@@ -32,19 +32,25 @@
     font-weight: 400;
     text-align: left;
   }
-  /* Anton: uppercase, single weight, 20px floor. Never for paragraphs. */
+  /* Anton: uppercase, single weight, 20px floor. Never for paragraphs.
+     h1/h2 default to the Title size so they can never fall under 20px;
+     h3 is Montserrat (use .font-display explicitly where Anton is wanted). */
   h1,
   h2,
-  h3,
   .display {
     font-family: var(--font-display);
     font-weight: 400;
     text-transform: uppercase;
     letter-spacing: 0.01em;
   }
-  h3 {
-    font-size: max(20px, var(--text-title));
+  h1,
+  h2 {
+    font-size: var(--text-title);
     line-height: var(--text-title--line-height);
+  }
+  h3 {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
   }
   sup {
     font-size: 0.6em;

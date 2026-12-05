@@ -22,3 +22,17 @@ export function RibbonLoader({ label = "Loading" }: { label?: string }) {
     </div>
   );
 }
+
+/** Full-width ribbon bar: all five colours together, in order. */
+export function RibbonBar({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`h-1 w-full ${className}`}
+      style={{
+        background:
+          "linear-gradient(90deg, var(--color-ribbon-red) 0 20%, var(--color-ribbon-amber) 20% 40%, var(--color-ribbon-green) 40% 60%, var(--color-ribbon-pink) 60% 80%, var(--color-ribbon-teal) 80%)",
+      }}
+    />
+  );
+}
