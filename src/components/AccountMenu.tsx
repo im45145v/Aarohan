@@ -134,11 +134,7 @@ export function DesktopAccountMenu() {
   }, [open]);
 
   if (status === "guest") {
-    return (
-      <Link href="/register" className="btn btn-ghost" style={{ height: 44, padding: "0 18px" }}>
-        Register
-      </Link>
-    );
+    return null;
   }
   if (status !== "user") return <span className="size-[44px]" aria-hidden />;
   return (

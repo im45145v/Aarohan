@@ -10,9 +10,9 @@ import { HiddenBadge } from "./VisibilityIcons";
 import { Wordmark } from "./Wordmark";
 import { activeHref, buildMainMenu, type NavItem } from "./nav";
 
-/** The pages the nav shows: Home, then Schedule, Medals and Venues when the viewer can see them. */
+/** The pages the nav shows: Home, then Schedule, Medals and Venues when the viewer can see them. Never Register. */
 function navLinks(items: NavItem[]): NavItem[] {
-  return items.filter((i) => ["/", "/schedule", "/medals", "/venues"].includes(i.href));
+  return items.filter((i) => ["/", "/schedule", "/medals", "/venues"].includes(i.href) && i.href !== "/register");
 }
 
 /**
