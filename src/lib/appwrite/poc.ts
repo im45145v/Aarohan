@@ -6,6 +6,11 @@ import { getAppwrite } from "./client";
 import { DATABASE_ID, TABLES, APPROVE_REGISTRATION_FUNCTION_ID } from "./ids";
 import type { RegistrationRow, PaymentRow, CollegeRow } from "./types";
 
+export interface ApprovalResult {
+  /** True when an approval email was handed to Appwrite. Null when no email was attempted. */
+  emailSent: boolean | null;
+}
+
 export interface RegistrationWithPayment {
   $id: string;
   $createdAt: string;
@@ -105,10 +110,10 @@ export async function fetchRegistrationsForCollege(
 export async function approveOrRejectRegistration(
   registrationId: string,
   status: "approved" | "rejected",
-): Promise<void> {
+): Promise<ApprovalResult> {
   if (publicConfig.dev.mockAuth) {
     await new Promise((resolve) => setTimeout(resolve, 300));
-    return;
+    return { emailSent: null };
   }
 
   const aw = getAppwrite();
@@ -120,7 +125,7 @@ export async function approveOrRejectRegistration(
     async: false,
   });
 
-  let body: { ok?: boolean; error?: string } = {};
+  let body: { ok?: boolean; error?: string; emailSent?: unknown } = {};
   try {
     body = JSON.parse(exec.responseBody || "{}");
   } catch {
@@ -130,6 +135,8 @@ export async function approveOrRejectRegistration(
   if (exec.responseStatusCode >= 400 || !body.ok) {
     throw new ApprovalError(body.error ?? "server_error");
   }
+
+  return { emailSent: typeof body.emailSent === "boolean" ? body.emailSent : null };
 }
 
 export function approvalErrorMessage(e: unknown): string {

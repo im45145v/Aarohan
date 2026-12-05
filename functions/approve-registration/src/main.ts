@@ -8,14 +8,28 @@
  * - allows the call only if the caller is in `poc-<slug>` or in `admins`
  * - writes only `status` (approved | rejected) and `approvedBy` (the caller's
  *   user ID). No other attributes may change here.
+ * - when status changes to approved, emails the participant through Appwrite
+ *   Messaging. A mail failure does not undo the approval; the response then
+ *   has `emailSent: false`.
  *
- * Env (Function only): APPWRITE_API_KEY.
+ * Env (Function only): APPWRITE_API_KEY (scopes include messages.write and
+ * users.read), COMMITTEE_EMAIL (reply-to), NEXT_PUBLIC_SITE_URL (dashboard
+ * link). The project also needs one enabled Messaging email provider whose
+ * From address is COMMITTEE_EMAIL.
  */
-import { TablesDB, Teams } from "node-appwrite";
+import { TablesDB, Teams, type Client } from "node-appwrite";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
+import { shouldEmailApproval } from "../../../src/lib/approval-email";
 import { ADMINS_TEAM_ID, collegeBySlug, pocTeamId } from "../../../src/data/colleges";
 import { functionClient } from "../../_shared/appwrite";
 import type { FnContext } from "../../_shared/types";
+import { sendApprovalEmail } from "./send-approval-email";
+
+/** Dynamic key first, then the function API key, so messages.write on either one can send. */
+function mailClients(dynamicKey: string | undefined, primary: Client): Client[] {
+  if (!dynamicKey || !process.env.APPWRITE_API_KEY) return [primary];
+  return [primary, functionClient()];
+}
 
 type ApprovalStatus = "approved" | "rejected";
 
@@ -35,10 +49,14 @@ export default async function main({ req, res, error }: FnContext) {
   }
 
   if (!isApprovalStatus(status)) {
-    return res.json({ ok: false, error: "invalid_status", details: "status must be approved or rejected" }, 400);
+    return res.json(
+      { ok: false, error: "invalid_status", details: "status must be approved or rejected" },
+      400,
+    );
   }
 
-  const client = functionClient(req.headers["x-appwrite-key"]);
+  const dynamicKey = req.headers["x-appwrite-key"];
+  const client = functionClient(dynamicKey);
   const db = new TablesDB(client);
   const teams = new Teams(client);
 
@@ -87,6 +105,7 @@ export default async function main({ req, res, error }: FnContext) {
       return res.json({ ok: false, error: "forbidden", details: "not authorized for this college" }, 403);
     }
 
+    const previousStatus = registration.status;
     await db.updateRow({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
@@ -97,7 +116,27 @@ export default async function main({ req, res, error }: FnContext) {
       },
     });
 
-    return res.json({ ok: true, registrationId, status });
+    if (!shouldEmailApproval(previousStatus, status)) {
+      return res.json({ ok: true, registrationId, status });
+    }
+
+    let emailSent = false;
+    try {
+      emailSent = await sendApprovalEmail(
+        mailClients(dynamicKey, client),
+        {
+          userId: String(registration.userId ?? ""),
+          email: registration.email,
+          collegeName: college.name,
+          sports: registration.sports,
+        },
+        (message) => error(message),
+      );
+    } catch {
+      error("Approval email failed");
+    }
+
+    return res.json({ ok: true, registrationId, status, emailSent });
   } catch (e) {
     error(e);
     const code = (e as { code?: number }).code;

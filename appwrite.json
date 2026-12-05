@@ -10,7 +10,9 @@
       "entrypoint": "dist/main.js",
       "path": "functions/approve-registration",
       "variables": {
-        "APPWRITE_API_KEY": ""
+        "APPWRITE_API_KEY": "",
+        "COMMITTEE_EMAIL": "",
+        "NEXT_PUBLIC_SITE_URL": ""
       }
     },
     {

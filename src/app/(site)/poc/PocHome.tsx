@@ -16,6 +16,7 @@ import {
   approveOrRejectRegistration,
   approvalErrorMessage,
 } from "@/lib/appwrite/poc";
+import { approvalResultNotice } from "@/lib/approval-email";
 import { logoUploadMessage, uploadCollegeLogo } from "@/lib/appwrite/set-college-logo";
 import type { RegistrationStatus, PaymentStatus } from "@/lib/appwrite/types";
 
@@ -45,7 +46,7 @@ export function PocHome() {
   const pocSlugs = roles.pocSlugs;
 
   const [selectedCollegeSlug, setSelectedCollegeSlug] = useState<string | null>(
-    isAdmin ? null : pocSlugs[0] ?? null,
+    isAdmin ? null : (pocSlugs[0] ?? null),
   );
 
   const selectedCollege = selectedCollegeSlug ? collegeBySlug(selectedCollegeSlug) : null;
@@ -62,12 +63,15 @@ export function PocHome() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const handleApprove = async (registrationId: string) => {
     setBusy(registrationId);
     setError("");
+    setNotice("");
     try {
-      await approveOrRejectRegistration(registrationId, "approved");
+      const result = await approveOrRejectRegistration(registrationId, "approved");
+      setNotice(approvalResultNotice(result.emailSent));
       registrations.reload();
     } catch (e) {
       setError(approvalErrorMessage(e));
@@ -80,6 +84,7 @@ export function PocHome() {
     if (!confirm("Are you sure you want to reject this registration?")) return;
     setBusy(registrationId);
     setError("");
+    setNotice("");
     try {
       await approveOrRejectRegistration(registrationId, "rejected");
       registrations.reload();
@@ -128,7 +133,7 @@ export function PocHome() {
 
       {isAdmin && (
         <div className="mb-6">
-          <p className="text-caption text-fg-2 mb-2 font-bold uppercase tracking-[0.14em]">College</p>
+          <p className="text-caption text-fg-2 mb-2 font-bold tracking-[0.14em] uppercase">College</p>
           <div className="flex flex-wrap gap-2">
             <Chip selected={selectedCollegeSlug === null} onClick={() => setSelectedCollegeSlug(null)}>
               All colleges
@@ -153,7 +158,7 @@ export function PocHome() {
       )}
 
       <div className="mb-6">
-        <p className="text-caption text-fg-2 mb-2 font-bold uppercase tracking-[0.14em]">Filter</p>
+        <p className="text-caption text-fg-2 mb-2 font-bold tracking-[0.14em] uppercase">Filter</p>
         <div className="flex flex-wrap gap-2">
           <Chip selected={filterTab === "pending"} onClick={() => setFilterTab("pending")}>
             Pending ({counts.pending})
@@ -168,7 +173,10 @@ export function PocHome() {
       </div>
 
       <div className="mb-6">
-        <label htmlFor="search" className="text-caption text-fg-2 mb-2 block font-bold uppercase tracking-[0.14em]">
+        <label
+          htmlFor="search"
+          className="text-caption text-fg-2 mb-2 block font-bold tracking-[0.14em] uppercase"
+        >
           Search
         </label>
         <input
@@ -177,9 +185,15 @@ export function PocHome() {
           placeholder="Search by name or roll no..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="border-line bg-bg text-fg rounded-2 w-full border px-4 py-2.5 text-[15px] outline-none focus:border-fg-3"
+          className="border-line bg-bg text-fg rounded-2 focus:border-fg-3 w-full border px-4 py-2.5 text-[15px] outline-none"
         />
       </div>
+
+      {notice && (
+        <div className="bg-bg-2 border-line rounded-2 mb-6 border p-4">
+          <p className="text-body">{notice}</p>
+        </div>
+      )}
 
       {error && (
         <div className="bg-line text-fg rounded-2 mb-6 border border-red-500 p-4">
@@ -247,7 +261,7 @@ export function PocHome() {
                       <button
                         onClick={() => handleReject(reg.$id)}
                         disabled={isBusy}
-                        className="border-fg-3 text-fg rounded-1 border bg-transparent px-4 py-2 text-[14px] font-bold hover:bg-fg/10 disabled:opacity-50"
+                        className="border-fg-3 text-fg rounded-1 hover:bg-fg/10 border bg-transparent px-4 py-2 text-[14px] font-bold disabled:opacity-50"
                       >
                         {isBusy ? "Rejecting..." : "Reject"}
                       </button>
@@ -270,8 +284,7 @@ function CollegeLogoCard({ collegeSlug }: { collegeSlug: string }) {
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
 
-  const logoFileId =
-    collegesData.data?.find((c) => c.slug === collegeSlug)?.logoFileId ?? null;
+  const logoFileId = collegesData.data?.find((c) => c.slug === collegeSlug)?.logoFileId ?? null;
 
   const handleFileChange = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
@@ -313,7 +326,7 @@ function CollegeLogoCard({ collegeSlug }: { collegeSlug: string }) {
 
   return (
     <div className="bg-bg-2 border-line rounded-2 border p-4">
-      <h2 className="text-title font-bold mb-3">College logo</h2>
+      <h2 className="text-title mb-3 font-bold">College logo</h2>
       <div className="flex items-start gap-4">
         <div className="shrink-0">
           {preview ? (
@@ -346,7 +359,7 @@ function CollegeLogoCard({ collegeSlug }: { collegeSlug: string }) {
             {uploading ? "Uploading..." : "Upload logo"}
           </label>
           <p className="text-caption text-fg-3 mt-2">PNG, JPG, or WebP • 2 MB max</p>
-          {error ? <p className="text-caption text-red-600 mt-2">{error}</p> : null}
+          {error ? <p className="text-caption mt-2 text-red-600">{error}</p> : null}
         </div>
       </div>
     </div>

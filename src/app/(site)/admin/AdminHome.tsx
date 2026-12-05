@@ -7,7 +7,9 @@ import { COLLEGES } from "@/data/colleges";
 import { SPORT_EVENTS, sportShortLabel } from "@/data/sports";
 import { getAppwrite } from "@/lib/appwrite/client";
 import { DATABASE_ID, TABLES } from "@/lib/appwrite/ids";
+import { approvalErrorMessage, approveOrRejectRegistration } from "@/lib/appwrite/poc";
 import type { CollegeRow, PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
+import { approvalResultNotice } from "@/lib/approval-email";
 import { Query } from "appwrite";
 import { Download, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -40,6 +42,7 @@ export function AdminHome() {
   const [filterStatus, setFilterStatus] = useState<string>("");
   const [filterPayment, setFilterPayment] = useState<string>("");
   const [approving, setApproving] = useState<Record<string, boolean>>({});
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     void loadData();
@@ -97,29 +100,24 @@ export function AdminHome() {
   }
 
   const stats = computeStats(registrations, payments);
-  const filtered = filterRegistrations(registrations, filterCollege, filterSport, filterStatus, filterPayment);
+  const filtered = filterRegistrations(
+    registrations,
+    filterCollege,
+    filterSport,
+    filterStatus,
+    filterPayment,
+  );
 
   async function handleApprove(registrationId: string, newStatus: "approved" | "rejected") {
     setApproving((prev) => ({ ...prev, [registrationId]: true }));
+    setNotice("");
     try {
-      const aw = getAppwrite();
-      if (!aw) return;
-
-      const result = await aw.functions.createExecution({
-        functionId: "approve-registration",
-        body: JSON.stringify({ registrationId, status: newStatus }),
-        async: false,
-      });
-
-      const response = JSON.parse(result.responseBody) as { ok?: boolean; error?: string };
-      if (response.ok) {
-        await loadData();
-      } else {
-        alert(`Failed: ${response.error ?? "Unknown error"}`);
-      }
+      const result = await approveOrRejectRegistration(registrationId, newStatus);
+      if (newStatus === "approved") setNotice(approvalResultNotice(result.emailSent));
+      await loadData();
     } catch (err) {
       console.error("Approval failed:", err);
-      alert("Approval failed. See console for details.");
+      alert(approvalErrorMessage(err));
     } finally {
       setApproving((prev) => ({ ...prev, [registrationId]: false }));
     }
@@ -175,6 +173,12 @@ export function AdminHome() {
     <RequireStaff next="/admin">
       <PageTitle title="Admin" intro="Central administration for Aarohan 3.0" />
 
+      {notice && (
+        <div className="bg-bg-2 border-line rounded-2 mb-6 border p-4">
+          <p className="text-body">{notice}</p>
+        </div>
+      )}
+
       {/* Summary tiles */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <SummaryTile label="Total" value={stats.total} />
@@ -185,7 +189,7 @@ export function AdminHome() {
       </div>
 
       {/* Breakdown by college */}
-      <div className="bg-bg-2 border-line mb-6 rounded-2 border p-4">
+      <div className="bg-bg-2 border-line rounded-2 mb-6 border p-4">
         <h2 className="text-h3 mb-3">By College</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {COLLEGES.map((c) => {
@@ -205,7 +209,7 @@ export function AdminHome() {
       </div>
 
       {/* Breakdown by sport */}
-      <div className="bg-bg-2 border-line mb-6 rounded-2 border p-4">
+      <div className="bg-bg-2 border-line rounded-2 mb-6 border p-4">
         <h2 className="text-h3 mb-3">By Sport</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {SPORT_EVENTS.map((s) => {
@@ -287,7 +291,7 @@ export function AdminHome() {
           Adjust the filters above to see registrations.
         </EmptyState>
       ) : (
-        <div className="bg-bg-2 border-line overflow-x-auto rounded-2 border">
+        <div className="bg-bg-2 border-line rounded-2 overflow-x-auto border">
           <table className="w-full">
             <thead>
               <tr className="border-line border-b">
@@ -319,7 +323,8 @@ export function AdminHome() {
                   </td>
                   <td className="p-3">
                     <StatusPill tone={r.paymentStatus === "verified" ? "good" : "pending"}>
-                      {(r.paymentStatus ?? "pending").charAt(0).toUpperCase() + (r.paymentStatus ?? "pending").slice(1)}
+                      {(r.paymentStatus ?? "pending").charAt(0).toUpperCase() +
+                        (r.paymentStatus ?? "pending").slice(1)}
                     </StatusPill>
                   </td>
                   <td className="p-3">
@@ -363,17 +368,11 @@ export function AdminHome() {
   );
 }
 
-function SummaryTile({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone?: "good" | "pending";
-}) {
+function SummaryTile({ label, value, tone }: { label: string; value: number; tone?: "good" | "pending" }) {
   return (
-    <div className={`border-line rounded-2 border p-4 ${tone === "good" ? "bg-green/10" : tone === "pending" ? "bg-gold/10" : "bg-bg-2"}`}>
+    <div
+      className={`border-line rounded-2 border p-4 ${tone === "good" ? "bg-green/10" : tone === "pending" ? "bg-gold/10" : "bg-bg-2"}`}
+    >
       <p className="text-caption text-fg-2 mb-1 font-bold">{label}</p>
       <p className="font-display text-[32px] leading-none">{value}</p>
     </div>
@@ -384,7 +383,7 @@ function QuickLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="bg-bg-2 border-line hover:bg-fg/10 flex items-center justify-between rounded-2 border p-4 transition"
+      className="bg-bg-2 border-line hover:bg-fg/10 rounded-2 flex items-center justify-between border p-4 transition"
     >
       <span className="text-body font-bold">{label}</span>
       <ExternalLink size={20} className="text-fg-2" />

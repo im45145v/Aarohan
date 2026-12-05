@@ -43,17 +43,17 @@ rows, documentSecurity → rowSecurity. The code uses the new names.
 
 Copy `.env.example` to `.env.local`. Never commit real keys.
 
-| Variable                                                            | Where                    | Purpose                                                                                                                                         |
-| ------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                              | Render, local            | Canonical URL                                                                                                                                   |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Render, local            | `https://sgp.cloud.appwrite.io/v1`                                                                                                              |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Render, local            | `6b141dff00334baf17d8`                                                                                                                          |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Render                   | Razorpay publishable key ID                                                                                                                     |
-| `COMMITTEE_EMAIL`                                                   | Render, Functions        | **One** value used as SMTP sender, reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
-| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in production env                                                                                       |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                     |
-| `NEXT_PUBLIC_FEE_INR`                                               | Render, local            | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
-| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                         |
+| Variable                                                            | Where                    | Purpose                                                                                                                                                        |
+| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                              | Render, local            | Canonical URL                                                                                                                                                  |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Render, local            | `https://sgp.cloud.appwrite.io/v1`                                                                                                                             |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Render, local            | `6b141dff00334baf17d8`                                                                                                                                         |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Render                   | Razorpay publishable key ID                                                                                                                                    |
+| `COMMITTEE_EMAIL`                                                   | Render, Functions        | **One** value used as SMTP sender, approval-email reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in production env                                                                                                      |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                                    |
+| `NEXT_PUBLIC_FEE_INR`                                               | Render, local            | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                                   |
+| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                                        |
 
 `COMMITTEE_EMAIL` is the committee's single address (SMTP sender, reply-to).
 
@@ -188,7 +188,11 @@ ones (`gender` on each entry in `src/data/sports.ts`: men | women | open).
 Changing gender unticks events that no longer fit. The `create-registration`
 Function re-validates everything: required fields, phone format, a non-empty
 sports list, every sport allowed for the gender, an email matching the session
-user, and a valid college.
+user, and a valid college. When a POC or admin approves the registration, the
+`approve-registration` Function emails that address. The message says the
+registration is approved and links to `/dashboard` for the QR pass and payment. It needs an enabled Appwrite Messaging email provider (From address
+`COMMITTEE_EMAIL`) plus `COMMITTEE_EMAIL` and `NEXT_PUBLIC_SITE_URL` on the
+function. A mail failure leaves the approval in place and tells the POC.
 
 Everyone registers **individually** for every event, including the Team
 sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no
@@ -204,6 +208,7 @@ five IIMs appear in the registration dropdown.
 The `/admin/check-in` page (staff only: admins and all POCs) scans QR passes at
 the venue gate. The QR holds a signed opaque token (not personal details) that
 encodes only the registration ID. The scanner:
+
 - Opens the phone camera via html5-qrcode
 - Verifies the token server-side (`verify-qr-token` Function)
 - Shows name, college, sports, registration status and payment status
