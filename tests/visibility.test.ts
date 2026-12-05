@@ -82,15 +82,14 @@ test("tab bar: fixed order, hidden tabs removed, Home always, Dashboard or Regis
 test("side menu follows the same rules; guests get no Dashboard or My pass", () => {
   const m = (role: ViewerRole, visibility: Visibility) =>
     labels(buildMainMenu({ ready: true, role, visibility }));
-  assert.deepEqual(m("guest", all("hidden")), ["Home", "Register"]);
-  assert.deepEqual(m("participant", all("hidden")), ["Home", "Dashboard", "Register", "My pass"]);
+  assert.deepEqual(m("guest", all("hidden")), ["Home"]);
+  assert.deepEqual(m("participant", all("hidden")), ["Home", "Dashboard", "My pass"]);
   assert.deepEqual(m("admin", all("hidden")), [
     "Home",
     "Schedule",
     "Medals",
     "Venues",
     "Dashboard",
-    "Register",
     "My pass",
   ]);
 });
