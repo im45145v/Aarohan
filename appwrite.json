@@ -97,6 +97,17 @@
       }
     },
     {
+      "$id": "set-payment",
+      "name": "set-payment",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/set-payment",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
       "$id": "review-payment",
       "name": "review-payment",
       "runtime": "node-20.0",
@@ -107,6 +118,64 @@
         "APPWRITE_API_KEY": "",
         "COMMITTEE_EMAIL": "",
         "NEXT_PUBLIC_SITE_URL": ""
+      }
+    },
+    {
+      "$id": "submit-utr",
+      "name": "submit-utr",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/submit-utr",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "resolve-participant-names",
+      "name": "resolve-participant-names",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/resolve-participant-names",
+      "variables": {
+        "APPWRITE_API_KEY": ""
+      }
+    },
+    {
+      "$id": "generate-qr-token",
+      "name": "generate-qr-token",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/generate-qr-token",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "QR_TOKEN_SECRET": ""
+      }
+    },
+    {
+      "$id": "verify-qr-token",
+      "name": "verify-qr-token",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/verify-qr-token",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "QR_TOKEN_SECRET": ""
+      }
+    },
+    {
+      "$id": "mark-check-in",
+      "name": "mark-check-in",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/mark-check-in",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "QR_TOKEN_SECRET": ""
       }
     }
   ]

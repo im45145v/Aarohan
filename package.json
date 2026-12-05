@@ -14,7 +14,7 @@
     "appwrite:seed": "tsx scripts/seed-placeholders.ts",
     "appwrite:verify": "tsx scripts/appwrite-verify.ts",
     "appwrite:visibility": "tsx scripts/apply-visibility.ts",
-    "functions:build": "cd functions/approve-registration && npm run build && cd ../create-registration && npm run build && cd ../email-gateway-skeleton && npm run build && cd ../razorpay-create-order && npm run build && cd ../razorpay-verify && npm run build && cd ../razorpay-webhook && npm run build && cd ../set-college-logo && npm run build && cd ../set-visibility && npm run build && cd ../review-payment && npm run build",
+    "functions:build": "cd functions/approve-registration && npm run build && cd ../create-registration && npm run build && cd ../email-gateway-skeleton && npm run build && cd ../razorpay-create-order && npm run build && cd ../razorpay-verify && npm run build && cd ../razorpay-webhook && npm run build && cd ../set-college-logo && npm run build && cd ../set-visibility && npm run build && cd ../set-payment && npm run build && cd ../review-payment && npm run build && cd ../submit-utr && npm run build && cd ../resolve-participant-names && npm run build && cd ../generate-qr-token && npm run build && cd ../verify-qr-token && npm run build && cd ../mark-check-in && npm run build",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {

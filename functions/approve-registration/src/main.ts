@@ -17,7 +17,7 @@
  * link). The project also needs one enabled Messaging email provider whose
  * From address is COMMITTEE_EMAIL.
  */
-import { TablesDB, Teams } from "node-appwrite";
+import { TablesDB, Teams, Users } from "node-appwrite";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 import { shouldEmailApproval } from "../../../src/lib/approval-email";
 import { shouldEmailRejection } from "../../../src/lib/participant-email";
@@ -102,14 +102,26 @@ export default async function main({ req, res, error }: FnContext) {
     }
 
     const previousStatus = registration.status;
+    const updateData: Record<string, unknown> = {
+      status,
+      approvedBy: userId,
+    };
+    // Backfill display name from the Appwrite account when the row is missing it.
+    const existingName = typeof registration.name === "string" ? registration.name.trim() : "";
+    if (!existingName) {
+      try {
+        const account = await new Users(client).get({ userId: String(registration.userId ?? "") });
+        const accountName = typeof account.name === "string" ? account.name.trim() : "";
+        if (accountName) updateData.name = accountName;
+      } catch {
+        /* name stays empty; POC list can still resolve via resolve-participant-names */
+      }
+    }
     await db.updateRow({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
       rowId: registrationId,
-      data: {
-        status,
-        approvedBy: userId,
-      },
+      data: updateData,
     });
 
     const clients = mailClients(dynamicKey, client);

@@ -124,7 +124,7 @@ A page the viewer can't see doesn't exist for them. It is missing from the tab b
 
 - **One rule set:** `src/lib/visibility.ts` (`canView` and friends) drives every menu, link, bar and the proxy. `tests/visibility.test.ts` covers the matrix.
 - **404 gating:** `src/proxy.ts` rewrites gated URLs to a nonexistent path for viewers who can't see them. The viewer role comes from an httpOnly cookie (`aarohan_jwt`) that the browser keeps in sync through `/api/session`; the proxy verifies it against Appwrite and fails closed.
-- **Admin settings:** `/admin/settings` has one card per page and a single "Save visibility" button. Switching to Public asks for confirmation first.
+- **Admin settings:** `/admin/settings` has page-visibility controls (one card per page, "Save visibility") and a Payment section (UPI ID, payee name, fee via `set-payment`). Switching a page to Public asks for confirmation first.
 - **Server-side enforcement:** the `set-visibility` Function (admin only) writes the `settings/visibility` row and syncs table and row permissions for events, venues and results. The `visibility` row itself is readable by everyone (the levels are not secret).
 - **Seeding:** `npm run appwrite:visibility` seeds the row as all hidden if missing (never overwrites) and re-applies permissions from the stored levels.
 - **Deploying:** deploy `functions/set-visibility` like the other Functions (see `functions/README.md`). Until it is deployed, Save visibility only works in mock mode.
@@ -151,9 +151,11 @@ then remove the placeholder member and user.
 
 ## Payments
 
-- **Manual UPI is the default.** UPI ID, payee name and fee (₹942.82 per
-  person) live in the `settings/payment` row, editable by admins. They are
-  never hardcoded in app code.
+- **Manual UPI is the default.** UPI ID, payee name and fee live in the
+  `settings/payment` row. Admins edit them on `/admin/settings` (Payment
+  section) through the `set-payment` Function. They are never hardcoded in
+  app code. `NEXT_PUBLIC_FEE_INR` is display-only on public pages until
+  settings are loaded.
 - **Razorpay** sits behind the admin switch (`razorpayEnabled`, `activeMode`).
   We store only Razorpay order and payment IDs. Never card, bank or VPA data.
 - **Email gateway** is a skeleton for matching UTRs from UPI alert emails.
@@ -222,12 +224,18 @@ encodes only the registration ID. The scanner:
 - Opens the phone camera via html5-qrcode
 - Verifies the token server-side (`verify-qr-token` Function)
 - Shows name, college, sports, registration status and payment status
-- Displays a big green result when approved + paid, red otherwise
-- Marks the participant as checked in (`mark-check-in` Function)
+- Displays a big green result when approved + payment `verified`, red otherwise
+- Marks the participant as checked in (`mark-check-in` Function), which also
+  requires payment `verified` server-side (fail closed if unpaid)
 
 Tokens are signed with HMAC-SHA256 using `QR_TOKEN_SECRET` (Function env var).
 The Dashboard fetches its token from `generate-qr-token` (authenticated call).
 `registrations.checkedIn`, `checkedInAt` and `checkedInBy` track gate entry.
+See `docs/CHECK_IN_DEPLOYMENT.md` for deploy steps.
+
+POC/admin registration cards show the Appwrite account name (via
+`resolve-participant-names`, with the denormalized `registrations.name` as
+fallback). Email stays available on staff payment review for contact only.
 
 ## Brand
 

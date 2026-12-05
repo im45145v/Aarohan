@@ -2,9 +2,17 @@
 
 import { Query } from "appwrite";
 import { publicConfig } from "@/config/env";
+import * as fx from "@/lib/dev-fixtures";
 import { getAppwrite } from "./client";
-import { DATABASE_ID, TABLES, APPROVE_REGISTRATION_FUNCTION_ID } from "./ids";
+import {
+  DATABASE_ID,
+  TABLES,
+  APPROVE_REGISTRATION_FUNCTION_ID,
+  RESOLVE_PARTICIPANT_NAMES_FUNCTION_ID,
+} from "./ids";
 import type { RegistrationRow, PaymentRow, CollegeRow } from "./types";
+
+const FIXTURES = publicConfig.dev.fixtures;
 
 export interface ApprovalResult {
   /** True when an approval email was handed to Appwrite. Null when no email was attempted. */
@@ -34,14 +42,51 @@ export class ApprovalError extends Error {
   }
 }
 
+async function resolveAccountNames(userIds: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(userIds.filter(Boolean))];
+  if (unique.length === 0) return {};
+
+  if (publicConfig.dev.mockAuth) {
+    return Object.fromEntries(unique.map((id) => [id, `Participant ${id.slice(0, 6)}`]));
+  }
+
+  const aw = getAppwrite();
+  if (!aw) return {};
+
+  try {
+    const exec = await aw.functions.createExecution({
+      functionId: RESOLVE_PARTICIPANT_NAMES_FUNCTION_ID,
+      body: JSON.stringify({ userIds: unique }),
+      async: false,
+    });
+    const body = JSON.parse(exec.responseBody || "{}") as {
+      ok?: boolean;
+      names?: Record<string, string>;
+    };
+    if (exec.responseStatusCode >= 400 || !body.ok) return {};
+    return body.names ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Fetches registrations for a college (POC view) or all registrations (admin view).
  * Returns registrations with their payment status.
  * Pass the college slug (not ID) for filtering, or null for all colleges.
+ *
+ * Primary label is the Appwrite account name (or the denormalized registration
+ * name). Email is never used as the display name.
  */
 export async function fetchRegistrationsForCollege(
   collegeSlug: string | null,
 ): Promise<RegistrationWithPayment[]> {
+  if (FIXTURES) {
+    return fx.FIXTURE_POC_REGISTRATIONS.filter(
+      (r) => !collegeSlug || r.collegeSlug === collegeSlug,
+    ).map(({ collegeSlug: _ignored, ...rest }) => rest);
+  }
+
   const aw = getAppwrite();
   if (!aw) return [];
 
@@ -83,8 +128,12 @@ export async function fetchRegistrationsForCollege(
     payments = paymentsRes.rows as unknown as PaymentRow[];
   }
 
+  const accountNames = await resolveAccountNames(rows.map((r) => r.userId));
+
   return rows.map((reg) => {
     const rawReg = reg as unknown as Record<string, unknown>;
+    const storedName = typeof rawReg.name === "string" ? rawReg.name.trim() : "";
+    const accountName = accountNames[reg.userId]?.trim() ?? "";
     return {
       $id: reg.$id,
       $createdAt: reg.$createdAt,
@@ -99,7 +148,7 @@ export async function fetchRegistrationsForCollege(
       approvedBy: (rawReg.approvedBy as string | null | undefined) ?? null,
       createdAt: rawReg.createdAt as string,
       payment: payments.find((p) => p.registrationId === reg.$id) ?? null,
-      participantName: rawReg.email as string,
+      participantName: accountName || storedName || null,
     };
   });
 }

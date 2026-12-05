@@ -5,6 +5,7 @@ import { Query } from "appwrite";
 import { collegeBySlug } from "@/data/colleges";
 import { getAppwrite } from "@/lib/appwrite/client";
 import { DATABASE_ID, TABLES } from "@/lib/appwrite/ids";
+import { paymentActionErrorMessage, reviewPayment } from "@/lib/appwrite/payments";
 import type { PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
 import { formatInr } from "@/lib/format";
 import { paymentEmailNotice } from "@/lib/participant-email";
@@ -91,22 +92,11 @@ export function PaymentsReview() {
     setActionLoading(paymentId);
 
     try {
-      const res = await fetch("/api/review-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentId, action, reason }),
-      });
-
-      const data = (await res.json()) as { error?: string; emailSent?: unknown };
-      if (!res.ok) {
-        alert(`Error: ${data.error || "Failed to update payment"}`);
-        return;
-      }
-
-      setNotice(paymentEmailNotice(action, typeof data.emailSent === "boolean" ? data.emailSent : null));
+      const result = await reviewPayment(paymentId, action, reason);
+      setNotice(paymentEmailNotice(action, result.emailSent));
       await loadPayments();
-    } catch {
-      alert("Network error. Please try again.");
+    } catch (e) {
+      alert(paymentActionErrorMessage(e));
     } finally {
       setActionLoading(null);
     }
@@ -134,8 +124,9 @@ export function PaymentsReview() {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchesUtr = p.utr?.toLowerCase().includes(q);
-      const matchesName = p.registration?.email?.toLowerCase().includes(q);
-      if (!matchesUtr && !matchesName) return false;
+      const matchesName = p.registration?.name?.toLowerCase().includes(q);
+      const matchesEmail = p.registration?.email?.toLowerCase().includes(q);
+      if (!matchesUtr && !matchesName && !matchesEmail) return false;
     }
 
     return true;
@@ -206,7 +197,7 @@ export function PaymentsReview() {
         type="text"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Search by UTR or email..."
+        placeholder="Search by UTR, name or email..."
         className="bg-bg border-line text-fg rounded-1 mb-4 w-full border px-3 py-2 text-[15px]"
       />
 
@@ -225,10 +216,15 @@ export function PaymentsReview() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-body font-bold">{p.registration?.email || "Unknown"}</p>
+                    <p className="text-body font-bold">
+                      {p.registration?.name?.trim() || "Name not available"}
+                    </p>
                     <p className="text-fg-2 text-caption">
                       {college?.name ?? p.registration?.collegeId} · {formatInr(p.amount)}
                     </p>
+                    {p.registration?.email ? (
+                      <p className="text-fg-3 text-caption">{p.registration.email}</p>
+                    ) : null}
                     <p className="text-fg text-caption mt-1">
                       UTR: <strong>{p.utr}</strong>
                     </p>

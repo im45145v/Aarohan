@@ -107,6 +107,8 @@ export const SCHEMA: TableDef[] = [
     columns: [
       { type: "varchar", key: "userId", size: 64, required: true },
       { type: "varchar", key: "collegeId", size: 64, required: true },
+      // Display name (synced from the Appwrite account / registration form). Staff lists use this, never email as the primary label.
+      { type: "varchar", key: "name", size: 128 },
       { type: "varchar", key: "rollNo", size: 32, required: true },
       { type: "varchar", key: "phone", size: 16, required: true },
       // The account email at registration time. Read-only in the form.

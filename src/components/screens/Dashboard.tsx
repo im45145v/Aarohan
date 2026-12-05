@@ -22,6 +22,7 @@ import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { QrCode } from "./QrCode";
 import { generateQrToken } from "@/lib/appwrite/check-in";
+import { paymentActionErrorMessage, submitUtr } from "@/lib/appwrite/payments";
 
 function registrationPill(status: RegistrationRow["status"]) {
   if (status === "approved") return <StatusPill tone="good">Approved</StatusPill>;
@@ -65,23 +66,11 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
     setError("");
 
     try {
-      const res = await fetch("/api/submit-utr", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ registrationId: regId, utr: utr.trim() }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Failed to submit UTR");
-        return;
-      }
-
+      await submitUtr(regId, utr.trim());
       setUtr("");
       onPaymentUpdate();
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (e) {
+      setError(paymentActionErrorMessage(e));
     } finally {
       setSubmitting(false);
     }

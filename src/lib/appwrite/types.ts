@@ -55,6 +55,8 @@ export type RegistrationStatus = "pending" | "approved" | "rejected";
 export interface RegistrationRow extends BaseRow {
   userId: string;
   collegeId: string;
+  /** Participant display name (from the account / form). Optional on older rows. */
+  name?: string | null;
   rollNo: string;
   phone: string;
   email: string;

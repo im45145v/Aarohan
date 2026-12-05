@@ -60,6 +60,7 @@ export default async function main({ req, res, error }: FnContext) {
         rowId: current.$id,
         data: {
           collegeId: input.collegeId,
+          name: input.name,
           rollNo: input.rollNo,
           phone: input.phone,
           email: account.email,
@@ -81,6 +82,7 @@ export default async function main({ req, res, error }: FnContext) {
       data: {
         userId,
         collegeId: input.collegeId,
+        name: input.name,
         rollNo: input.rollNo,
         phone: input.phone,
         email: account.email,
