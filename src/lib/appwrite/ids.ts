@@ -29,6 +29,15 @@ export const SET_VISIBILITY_FUNCTION_ID = "set-visibility";
 /** POC/admin Function that approves or rejects registrations. */
 export const APPROVE_REGISTRATION_FUNCTION_ID = "approve-registration";
 
+/** Function that generates a signed QR token for the authenticated user's pass. */
+export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";
+
+/** Staff-only Function that verifies a QR token and returns participant details. */
+export const VERIFY_QR_TOKEN_FUNCTION_ID = "verify-qr-token";
+
+/** Staff-only Function that marks a participant as checked in. */
+export const MARK_CHECK_IN_FUNCTION_ID = "mark-check-in";
+
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;

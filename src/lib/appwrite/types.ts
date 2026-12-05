@@ -67,6 +67,9 @@ export interface RegistrationRow extends BaseRow {
   overrideNote?: string | null;
   createdAt: string;
   teamId?: string | null;
+  checkedIn?: boolean;
+  checkedInAt?: string | null;
+  checkedInBy?: string | null;
 }
 
 export type PaymentStatus =
