@@ -26,6 +26,9 @@ export const REGISTER_FUNCTION_ID = "create-registration";
 /** Admin-only Function that saves page visibility and syncs events/venues/results read permissions. */
 export const SET_VISIBILITY_FUNCTION_ID = "set-visibility";
 
+/** POC/admin Function that approves or rejects registrations. */
+export const APPROVE_REGISTRATION_FUNCTION_ID = "approve-registration";
+
 /** Function that generates a signed QR token for the authenticated user's pass. */
 export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";
 
@@ -39,7 +42,15 @@ export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;
 export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway"] as const;
-export const PAYMENT_STATUS = ["pending", "submitted", "verified", "failed", "refunded"] as const;
+export const PAYMENT_STATUS = [
+  "pending",
+  "pending_review",
+  "duplicate_flagged",
+  "verified",
+  "rejected",
+  "failed",
+  "refunded",
+] as const;
 /**
  * PRIVATE. Used only to place a participant in a men's or women's category.
  * Never shown on public pages or the medal table.

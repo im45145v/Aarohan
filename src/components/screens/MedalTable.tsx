@@ -28,7 +28,7 @@ export function MedalTable() {
   if (results.loading) {
     return (
       <>
-        <MedalHero />
+        <MedalHero hasResults={false} />
         <div className="pt-6">
           <SlashLoader label="Loading medals" />
         </div>
@@ -38,7 +38,7 @@ export function MedalTable() {
   if (results.error) {
     return (
       <>
-        <MedalHero />
+        <MedalHero hasResults={false} />
         <div className="pt-6">
           <EmptyState title="Medals can't load right now.">
             Check your connection and try again in a moment.
@@ -57,10 +57,11 @@ export function MedalTable() {
     .sort()
     .at(-1);
   const up = latest ? updatedParts(latest) : null;
+  const hasResults = rows.length > 0;
 
   return (
     <div>
-      <MedalHero>
+      <MedalHero hasResults={hasResults}>
         {leader ? (
           <section aria-label="Leading college" className="leader glass">
             <p className="lbl text-fg-2" style={{ fontSize: 10 }}>
@@ -170,8 +171,10 @@ export function MedalTable() {
   );
 }
 
-/** Photo header with the page title. Photo is a placeholder; the Sample tag shows while fixtures stand in for results. */
-function MedalHero({ children }: { children?: React.ReactNode }) {
+/** Photo header with the page title. Photo is a placeholder; the Sample tag shows while fixtures stand in for results or when no published results exist. */
+function MedalHero({ children, hasResults }: { children?: React.ReactNode; hasResults: boolean }) {
+  const showSampleTag = publicConfig.dev.fixtures || !hasResults;
+  
   return (
     <header className="medal-hero on-photo" style={children ? undefined : { height: 190 }}>
       {/* PLACEHOLDER PHOTO: replace with real fest photo */}
@@ -181,7 +184,7 @@ function MedalHero({ children }: { children?: React.ReactNode }) {
         <h1 className="d it" style={{ fontSize: 40, lineHeight: 1 }}>
           Medal table
         </h1>
-        {publicConfig.dev.fixtures ? (
+        {showSampleTag ? (
           <span
             className="tag"
             style={{ color: "var(--on-photo-muted)", borderColor: "rgba(242,240,232,.3)" }}
