@@ -1,0 +1,13 @@
+# Netlify: Next.js via the OpenNext adapter (@netlify/plugin-nextjs).
+# No custom domain yet; set NEXT_PUBLIC_SITE_URL to the Netlify subdomain.
+# Only NEXT_PUBLIC_* and COMMITTEE_EMAIL belong in Netlify env. API and
+# Razorpay secrets live in Appwrite Function env, never here.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

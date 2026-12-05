@@ -1,0 +1,221 @@
+/**
+ * Appwrite schema as code. `scripts/appwrite-setup.ts` applies this
+ * idempotently. Appwrite 1.8+ calls collections "tables", attributes
+ * "columns", documents "rows" and documentSecurity "rowSecurity"; this file
+ * uses the new names.
+ *
+ * Privacy (DPDP Act): no phone numbers or emails are stored in these tables.
+ * Contact details live only on the Appwrite user account. `gender` is private.
+ * Payments store Razorpay order/payment IDs only, never card or bank data.
+ */
+import { Permission, Role } from "node-appwrite";
+import { SPORT_EVENT_IDS } from "../../src/data/sports";
+import { ADMINS_TEAM_ID } from "../../src/data/colleges";
+import {
+  EVENT_STATUS,
+  GENDERS,
+  MEDALS,
+  PAYMENT_MODES,
+  PAYMENT_STATUS,
+  REGISTRATION_STATUS,
+  TABLES,
+} from "../../src/lib/appwrite/ids";
+
+export type ColumnDef =
+  | { type: "varchar"; key: string; size: number; required?: boolean; default?: string; array?: boolean }
+  | {
+      type: "enum";
+      key: string;
+      elements: readonly string[];
+      required?: boolean;
+      default?: string;
+      array?: boolean;
+    }
+  | { type: "integer"; key: string; required?: boolean; min?: number; max?: number; default?: number }
+  | { type: "float"; key: string; required?: boolean; min?: number; max?: number; default?: number }
+  | { type: "boolean"; key: string; required?: boolean; default?: boolean }
+  | { type: "datetime"; key: string; required?: boolean };
+
+export interface IndexDef {
+  key: string;
+  type: "key" | "unique" | "fulltext";
+  columns: string[];
+}
+
+export interface TableDef {
+  id: string;
+  name: string;
+  /** Table-level permissions. Row permissions are added per row when rowSecurity is on. */
+  permissions: string[];
+  rowSecurity: boolean;
+  columns: ColumnDef[];
+  indexes: IndexDef[];
+  /** Notes for humans; surfaced in the README. */
+  notes?: string;
+}
+
+const admins = Role.team(ADMINS_TEAM_ID);
+const adminWrite = [Permission.create(admins), Permission.update(admins), Permission.delete(admins)];
+
+export const SCHEMA: TableDef[] = [
+  {
+    id: TABLES.colleges,
+    name: "Colleges",
+    permissions: [Permission.read(Role.any()), ...adminWrite],
+    rowSecurity: false,
+    columns: [
+      { type: "varchar", key: "name", size: 128, required: true },
+      { type: "varchar", key: "shortName", size: 64, required: true },
+      { type: "varchar", key: "slug", size: 64, required: true },
+      { type: "varchar", key: "logoFileId", size: 64 },
+      { type: "varchar", key: "pocTeamId", size: 64, required: true },
+    ],
+    indexes: [{ key: "slug_unique", type: "unique", columns: ["slug"] }],
+  },
+  {
+    id: TABLES.registrations,
+    name: "Registrations",
+    // Only admins at table level. Each row gets read for its participant and
+    // read/update for its college's POC team (see src/lib/appwrite/permissions.ts).
+    // Rows are created server-side with the API key so a participant can never
+    // set their own status.
+    permissions: [Permission.read(admins), ...adminWrite],
+    rowSecurity: true,
+    columns: [
+      { type: "varchar", key: "userId", size: 64, required: true },
+      { type: "varchar", key: "collegeId", size: 64, required: true },
+      { type: "enum", key: "sports", elements: SPORT_EVENT_IDS, array: true },
+      { type: "enum", key: "status", elements: REGISTRATION_STATUS, default: "pending" },
+      { type: "varchar", key: "approvedBy", size: 64 },
+      // Admin override flags (e.g. late entry, fee waived). Audit in payment_events.
+      { type: "boolean", key: "overrideLateEntry", default: false },
+      { type: "boolean", key: "overrideFeeWaived", default: false },
+      { type: "varchar", key: "overrideNote", size: 256 },
+      // PRIVATE: category placement only. Never public, never on the medal table.
+      { type: "enum", key: "gender", elements: GENDERS, required: true },
+      // Consent: separate, unticked by default. Processing is required to register.
+      { type: "boolean", key: "consentProcessing", required: true },
+      { type: "boolean", key: "consentPublish", default: false },
+      { type: "boolean", key: "consentMarketing", default: false },
+      { type: "datetime", key: "createdAt", required: true },
+      // Teams are on hold. Reserved so a future `teams` table can link rows.
+      { type: "varchar", key: "teamId", size: 64 },
+    ],
+    indexes: [
+      { key: "user_unique", type: "unique", columns: ["userId"] },
+      { key: "college_status", type: "key", columns: ["collegeId", "status"] },
+    ],
+    notes: "gender is PRIVATE (category placement only).",
+  },
+  {
+    id: TABLES.events,
+    name: "Events",
+    permissions: [Permission.read(Role.any()), ...adminWrite],
+    rowSecurity: false,
+    columns: [
+      { type: "enum", key: "sport", elements: SPORT_EVENT_IDS, required: true },
+      { type: "integer", key: "day", required: true, min: 25, max: 27 },
+      { type: "datetime", key: "start", required: true },
+      { type: "datetime", key: "end" },
+      { type: "varchar", key: "venueId", size: 64 },
+      { type: "varchar", key: "title", size: 128 },
+      { type: "enum", key: "status", elements: EVENT_STATUS, default: "scheduled" },
+    ],
+    indexes: [
+      { key: "day_start", type: "key", columns: ["day", "start"] },
+      { key: "sport", type: "key", columns: ["sport"] },
+    ],
+  },
+  {
+    id: TABLES.venues,
+    name: "Venues",
+    permissions: [Permission.read(Role.any()), ...adminWrite],
+    rowSecurity: false,
+    columns: [
+      { type: "varchar", key: "name", size: 128, required: true },
+      { type: "varchar", key: "category", size: 64, required: true },
+      { type: "varchar", key: "sport", size: 64 },
+      // Position on the Khelgaon map, as 0..100 percentages of the map image.
+      { type: "float", key: "mapX", min: 0, max: 100 },
+      { type: "float", key: "mapY", min: 0, max: 100 },
+      { type: "varchar", key: "slug", size: 64, required: true },
+    ],
+    indexes: [{ key: "slug_unique", type: "unique", columns: ["slug"] }],
+  },
+  {
+    id: TABLES.results,
+    name: "Results",
+    // Rows are readable by anyone only once published (row permission added on publish).
+    permissions: [Permission.read(admins), ...adminWrite],
+    rowSecurity: true,
+    columns: [
+      { type: "varchar", key: "eventId", size: 64, required: true },
+      { type: "varchar", key: "collegeId", size: 64, required: true },
+      { type: "enum", key: "medal", elements: MEDALS, required: true },
+      { type: "boolean", key: "published", default: false },
+    ],
+    indexes: [
+      // One gold, one silver, one bronze per event...
+      { key: "event_medal_unique", type: "unique", columns: ["eventId", "medal"] },
+      // ...and a college gets at most one medal per event.
+      { key: "event_college_unique", type: "unique", columns: ["eventId", "collegeId"] },
+      { key: "published", type: "key", columns: ["published"] },
+    ],
+  },
+  {
+    id: TABLES.payments,
+    name: "Payments",
+    permissions: [Permission.read(admins), ...adminWrite],
+    rowSecurity: true,
+    columns: [
+      { type: "varchar", key: "registrationId", size: 64, required: true },
+      { type: "enum", key: "mode", elements: PAYMENT_MODES, required: true },
+      { type: "float", key: "amount", required: true, min: 0 },
+      // UPI transaction reference submitted by the participant (manual UPI).
+      { type: "varchar", key: "utr", size: 32 },
+      { type: "enum", key: "status", elements: PAYMENT_STATUS, default: "pending" },
+      { type: "boolean", key: "flaggedDuplicate", default: false },
+      // Razorpay IDs only. Never card, bank or VPA details.
+      { type: "varchar", key: "razorpayOrderId", size: 64 },
+      { type: "varchar", key: "razorpayPaymentId", size: 64 },
+    ],
+    indexes: [
+      // Unique UTR blocks double-claims. Null UTRs (Razorpay rows) do not collide.
+      { key: "utr_unique", type: "unique", columns: ["utr"] },
+      { key: "registration", type: "key", columns: ["registrationId"] },
+      { key: "rzp_order", type: "key", columns: ["razorpayOrderId"] },
+    ],
+  },
+  {
+    id: TABLES.paymentEvents,
+    name: "Payment events",
+    // Audit log. Written only by Functions with the API key. No PII.
+    permissions: [Permission.read(admins)],
+    rowSecurity: false,
+    columns: [
+      { type: "varchar", key: "actor", size: 64, required: true },
+      { type: "varchar", key: "action", size: 64, required: true },
+      { type: "varchar", key: "paymentRef", size: 64, required: true },
+      { type: "datetime", key: "at", required: true },
+    ],
+    indexes: [
+      { key: "payment_ref", type: "key", columns: ["paymentRef"] },
+      { key: "at", type: "key", columns: ["at"] },
+    ],
+  },
+  {
+    id: TABLES.settings,
+    name: "Settings",
+    // Signed-in users read the payment settings to see where to pay.
+    permissions: [Permission.read(Role.users()), Permission.update(admins)],
+    rowSecurity: false,
+    columns: [
+      { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "manual_upi" },
+      { type: "varchar", key: "upiId", size: 128 },
+      { type: "varchar", key: "payeeName", size: 128 },
+      { type: "float", key: "amount", min: 0, default: 942.82 },
+      { type: "boolean", key: "razorpayEnabled", default: false },
+    ],
+    indexes: [],
+  },
+];

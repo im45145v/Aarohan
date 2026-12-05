@@ -1,1 +1,135 @@
-# Aarohan
+# Aarohan 3.0
+
+Website for **Aarohan 3.0**, the inter-IIM sports fest hosted by IIM Ranchi at
+Khelgaon Sports Complex, Ranchi, 25–27 December 2026.
+_Three Days. One Arena. Endless Glory._
+
+This is the foundation scaffold: app shell, design tokens, config, Appwrite
+schema as code, Function stubs. Features are placeholders with TODOs.
+
+## Architecture
+
+```
+Next.js 16 (App Router, TS strict, Tailwind v4)  ── deployed on Netlify (@netlify/plugin-nextjs)
+   │  appwrite (web SDK, public endpoint + project ID only)
+   ▼
+Appwrite Cloud (sgp)
+   ├─ TablesDB "aarohan": colleges, registrations, events, venues, results,
+   │                      payments, payment_events, settings
+   ├─ Teams: admins, poc-<college-slug> × 5
+   ├─ Storage: college-logos (png/jpg/webp, 2 MB)
+   └─ Functions (node-appwrite, secrets in Function env):
+        razorpay-create-order, razorpay-verify, razorpay-webhook,
+        set-college-logo, email-gateway-skeleton
+```
+
+| Path                    | What                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/*`             | Routes: `/`, `/register`, `/schedule`, `/medals`, `/dashboard`, `/venues`, `/admin`, `/poc`, plus `manifest.ts`, `loading.tsx`, icons |
+| `src/styles/tokens.css` | Ludo's design tokens v0.2, copied verbatim. Replace the file to update                                                                |
+| `src/config/env.ts`     | The one config module. Every URL, ID and address comes from env                                                                       |
+| `src/data/`             | Fest facts, the sports list (single source of sport IDs), colleges                                                                    |
+| `src/lib/appwrite/`     | Resource IDs, browser client, row-permission helpers                                                                                  |
+| `scripts/`              | `appwrite-setup.ts`, `seed-placeholders.ts`, `appwrite-verify.ts` (run by hand only)                                                  |
+| `functions/`            | Appwrite Function stubs and the `payment_events` log helper                                                                           |
+| `docs/brand/`           | Brand guideline slides (colour, typography)                                                                                           |
+| `public/brand/`         | Wordmarks (`-dark` for charcoal grounds, `-light` for paper) and favicon                                                              |
+
+Appwrite 1.8+ renamed collections → tables, attributes → columns, documents →
+rows, documentSecurity → rowSecurity. The code uses the new names.
+
+## Environment
+
+Copy `.env.example` to `.env.local`. Never commit real keys.
+
+| Variable                                                            | Where                    | Purpose                                                                                                                                                  |
+| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                                      |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                                       |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                                   |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                              |
+| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy/deletion contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                                       |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                              |
+| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                                  |
+
+`COMMITTEE_EMAIL` is read at build time for the static privacy notice, so
+redeploy after changing it.
+
+## Develop
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run lint         # ESLint, zero warnings
+npm run typecheck    # next typegen + tsc
+npm run build
+npm run format       # Prettier
+```
+
+## Appwrite setup and seed
+
+These scripts change the live Appwrite project. They read `.env.local`, refuse
+to run in CI or Netlify builds, and are never part of `build`.
+
+```bash
+npm run appwrite:setup    # idempotent: create missing, update existing columns/indexes/teams/bucket
+npm run appwrite:seed     # placeholder colleges, POC/admin accounts, settings/payment
+npm run appwrite:seed -- --force   # also overwrite settings/payment from SEED_* env
+npm run appwrite:verify   # read-only listing of what exists
+```
+
+`seed-placeholders.ts` creates obviously fake accounts with no password:
+`Central Admin (placeholder)` `<admin@example.com>` in `admins`, and
+`POC – <IIM> (placeholder)` `<poc-<slug>@example.com>` in each `poc-<slug>`
+team. Replace them from the admin panel: invite the real person to the team,
+then remove the placeholder member and user.
+
+## Payments
+
+- **Manual UPI is the default.** UPI ID, payee name and fee (₹942.82 per
+  person) live in the `settings/payment` row, editable by admins. They are
+  never hardcoded in app code.
+- **Razorpay** sits behind the admin switch (`razorpayEnabled`, `activeMode`).
+  We store only Razorpay order and payment IDs. Never card, bank or VPA data.
+- **Email gateway** is a skeleton for matching UTRs from UPI alert emails.
+- `payment_events` is an audit log of `actor`, `action`, `paymentRef`, `at`
+  only, written through `functions/_shared/log-payment-event.ts`.
+- `payments.utr` has a unique index, so the same UTR can't be claimed twice
+  (null UTRs on Razorpay rows don't collide).
+
+## Privacy rules (DPDP Act)
+
+- No phone numbers or emails on any public page. Contact details live only on
+  the Appwrite user account, never in public tables.
+- `registrations.gender` is **private**: used only to place a participant in a
+  men's or women's category. Never shown publicly or on the medal table.
+- Consent is three separate, unticked boxes: processing (required), publishing
+  name/photos (optional), marketing (optional, off by default).
+- POC access is enforced by Appwrite row permissions (`rowSecurity` on), not
+  only by UI filtering: each registration row is readable by its participant
+  and by its college's `poc-<slug>` team only (plus `admins`). See
+  `src/lib/appwrite/permissions.ts`.
+- Results become public only when published (row gets `read("any")`).
+- Keys only in Function env. The browser gets only the public endpoint,
+  project ID and Razorpay key ID.
+- No participant photos yet: photography slots are neutral placeholders. Only
+  participants who ticked `consentPublish` may appear later.
+
+## Registration and teams
+
+Everyone registers **individually** for every event, including the Team Event
+sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no
+team UI. `registrations.teamId` is reserved for a future `teams` table.
+
+The sports list is in `src/data/sports.ts`. The brochure lists 11 sports that
+split into 16 gender entries, but the brief says 15: see the TODOs there.
+
+## Brand
+
+Dark first: Arena Charcoal is the background of every page. Anton for display
+(uppercase, never under 20px, never paragraphs), Montserrat 400/700 for text.
+Trophy Gold is an accent for prizes and winners only and is never text on
+Paper. The five ribbon colours are used only together, as streaks. Medal
+colours are fills with Ink text. Guidelines: `docs/brand/`. Anton is
+self-hosted under the SIL Open Font License (`src/fonts/OFL.txt`).

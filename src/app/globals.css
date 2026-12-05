@@ -1,0 +1,115 @@
+@import "tailwindcss";
+/* Design tokens: Ludo's v0.2 file, copied verbatim. Replace the file to update. */
+@import "../styles/tokens.css";
+
+/* next/font self-hosts Anton and Montserrat under generated family names.
+   Point the token font stacks at them, keeping Ludo's fallbacks. */
+@theme {
+  --font-display: var(--font-anton), "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-body: var(--font-montserrat), "Montserrat", system-ui, sans-serif;
+}
+
+/* Ribbon streaks: all five colours together, never one alone. */
+@keyframes ribbon-streak {
+  0% {
+    transform: translateX(-110%) skewX(-20deg);
+  }
+  60%,
+  100% {
+    transform: translateX(110%) skewX(-20deg);
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-charcoal);
+    color: var(--color-paper);
+  }
+  body {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 400;
+    text-align: left;
+  }
+  /* Anton: uppercase, single weight, 20px floor. Never for paragraphs. */
+  h1,
+  h2,
+  h3,
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+  h3 {
+    font-size: max(20px, var(--text-title));
+    line-height: var(--text-title--line-height);
+  }
+  sup {
+    font-size: 0.6em;
+    vertical-align: super;
+    line-height: 0;
+  }
+}
+
+@layer components {
+  .date-lockup {
+    font-family: var(--font-body);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-date);
+  }
+  .ribbon-streaks {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden;
+  }
+  .ribbon-streaks > span {
+    display: block;
+    height: 6px;
+    border-radius: var(--radius-full);
+  }
+  .ribbon-streaks > span:nth-child(1) {
+    background: var(--color-ribbon-red);
+  }
+  .ribbon-streaks > span:nth-child(2) {
+    background: var(--color-ribbon-amber);
+  }
+  .ribbon-streaks > span:nth-child(3) {
+    background: var(--color-ribbon-green);
+  }
+  .ribbon-streaks > span:nth-child(4) {
+    background: var(--color-ribbon-pink);
+  }
+  .ribbon-streaks > span:nth-child(5) {
+    background: var(--color-ribbon-teal);
+  }
+  .ribbon-streaks.is-moving > span {
+    animation: ribbon-streak 1.4s var(--ease-out) infinite;
+  }
+  .ribbon-streaks.is-moving > span:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .ribbon-streaks.is-moving > span:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .ribbon-streaks.is-moving > span:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .ribbon-streaks.is-moving > span:nth-child(5) {
+    animation-delay: 0.32s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ribbon-streaks.is-moving > span {
+      animation: none;
+      transform: skewX(-20deg);
+    }
+  }
+  .skeleton {
+    background: var(--color-charcoal-2);
+    border-radius: var(--radius-2);
+  }
+}
