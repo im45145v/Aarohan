@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { COLLEGES } from "@/data/colleges";
 import { SPORT_EVENTS } from "@/data/sports";
+import { CONSENT_VERSION } from "@/data/consent";
 import { GENDERS } from "@/lib/appwrite/ids";
 import { PageTitle } from "@/components/PageTitle";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
@@ -15,9 +16,10 @@ const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {
 
 /**
  * Per-person registration. Everyone registers individually for every sport,
- * including Team Event sports. Teams are on hold: no team UI.
+ * including Team sports. Teams are on hold: no team UI.
  * TODO: wire submit to a server action that creates the row with
- * registrationPermissions() using the API key, then the payment step
+ * registrationPermissions() using the API key, sets consentAt and
+ * consentVersion from consentOnSubmit(), then the payment step
  * (manual UPI by default; settings/payment decides the mode).
  */
 export default function RegisterPage() {
@@ -28,6 +30,7 @@ export default function RegisterPage() {
         intro="One registration per person. Pick every event you want to play. The fee is the same for everyone."
       />
       <form className="space-y-6" aria-describedby="privacy-title">
+        <input type="hidden" name="consentVersion" value={CONSENT_VERSION} />
         <fieldset className="space-y-2">
           <legend className="font-bold">College</legend>
           <select

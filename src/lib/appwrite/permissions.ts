@@ -2,17 +2,19 @@
  * Row-level permissions. These are what actually stop a POC from reading
  * another college's registrations; UI filtering is only a convenience.
  * Uses the web SDK's Permission/Role so it works in server code and Functions.
+ *
+ * Status and approvedBy are changed only by the approve-registration Function
+ * (API key). POC teams have read, not update, on registration rows.
  */
 import { Permission, Role } from "appwrite";
 import { ADMINS_TEAM_ID, pocTeamId } from "../../data/colleges";
 
-/** A registration: the participant reads it; their college's POC team reads and reviews it. */
+/** A registration: the participant and their college's POC team can read it. */
 export function registrationPermissions(userId: string, collegeSlug: string): string[] {
   const poc = Role.team(pocTeamId(collegeSlug));
   return [
     Permission.read(Role.user(userId)),
     Permission.read(poc),
-    Permission.update(poc),
     Permission.read(Role.team(ADMINS_TEAM_ID)),
     Permission.update(Role.team(ADMINS_TEAM_ID)),
   ];

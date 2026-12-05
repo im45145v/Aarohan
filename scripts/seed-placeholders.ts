@@ -54,13 +54,23 @@ async function ensureMember(teamId: string, userId: string, roles: string[]) {
 
 async function main() {
   for (const c of COLLEGES) {
-    await db.upsertRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLES.colleges,
-      rowId: c.slug,
-      data: { name: c.name, shortName: c.shortName, slug: c.slug, pocTeamId: pocTeamId(c.slug) },
-    });
-    console.log(`~ college ${c.slug}`);
+    const data = {
+      name: c.name,
+      shortName: c.shortName,
+      slug: c.slug,
+      pocTeamId: pocTeamId(c.slug),
+      isHost: c.isHost,
+    };
+    // updateRow (not upsert) so a false isHost is written; upsert drops false.
+    try {
+      await db.getRow({ databaseId: DATABASE_ID, tableId: TABLES.colleges, rowId: c.slug });
+      await db.updateRow({ databaseId: DATABASE_ID, tableId: TABLES.colleges, rowId: c.slug, data });
+      console.log(`~ college ${c.slug}`);
+    } catch (err) {
+      if (!isNotFound(err)) throw err;
+      await db.createRow({ databaseId: DATABASE_ID, tableId: TABLES.colleges, rowId: c.slug, data });
+      console.log(`+ college ${c.slug}`);
+    }
   }
 
   await ensureUser("placeholder-admin", "Central Admin (placeholder)", "admin@example.com");

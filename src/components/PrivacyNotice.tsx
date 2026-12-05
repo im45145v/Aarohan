@@ -3,9 +3,7 @@ import { getCommitteeEmail } from "@/config/env";
 /**
  * Short privacy notice shown before the registration submit button.
  * The contact address comes from COMMITTEE_EMAIL, the same value used as the
- * SMTP sender and reply-to. It is the committee role mailbox, not a person's
- * contact.
- * TODO(GDPR review): final wording once photo, stream and sponsor answers are in.
+ * SMTP sender and reply-to. Using that address on this notice is approved.
  */
 export function PrivacyNotice() {
   const email = getCommitteeEmail();

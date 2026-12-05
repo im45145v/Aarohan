@@ -106,9 +106,11 @@ then remove the placeholder member and user.
   men's or women's category. Never shown publicly or on the medal table.
 - Consent is three separate, unticked boxes: processing (required), publishing
   name/photos (optional), marketing (optional, off by default).
+- Consent choices are recorded with `consentAt` and `consentVersion` at submit.
 - POC access is enforced by Appwrite row permissions (`rowSecurity` on), not
   only by UI filtering: each registration row is readable by its participant
-  and by its college's `poc-<slug>` team only (plus `admins`). See
+  and by its college's `poc-<slug>` team only (plus `admins`). POCs have read,
+  not update; approvals go through the `approve-registration` Function. See
   `src/lib/appwrite/permissions.ts`.
 - Results become public only when published (row gets `read("any")`).
 - Keys only in Function env. The browser gets only the public endpoint,
@@ -118,12 +120,14 @@ then remove the placeholder member and user.
 
 ## Registration and teams
 
-Everyone registers **individually** for every event, including the Team Event
+Everyone registers **individually** for every event, including the Team
 sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no
 team UI. `registrations.teamId` is reserved for a future `teams` table.
 
-The sports list is in `src/data/sports.ts`. The brochure lists 11 sports that
-split into 16 gender entries, but the brief says 15: see the TODOs there.
+The sports list is the 15 official registration-form entries in
+`src/data/sports.ts` (Athletics is one combined Men & Women entry). IIM Ranchi
+is marked `isHost` in the colleges table and its students can register; all
+five IIMs appear in the registration dropdown.
 
 ## Brand
 
