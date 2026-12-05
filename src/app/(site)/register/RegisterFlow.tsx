@@ -33,9 +33,9 @@ function Frame({ children }: { children: React.ReactNode }) {
 
 /** Entry point: OTP first, then route by role after verification. */
 export function RegisterFlow() {
-  const { status, roles } = useAuth();
+  const { status, roles, user } = useAuth();
   const router = useRouter();
-  const userId = status === "user" ? (useAuth().user?.id ?? "") : "";
+  const userId = status === "user" ? (user?.id ?? "") : "";
   const existing = useResource(
     useCallback(() => (userId ? fetchMyRegistration(userId) : Promise.resolve(null)), [userId]),
   );
@@ -51,7 +51,7 @@ export function RegisterFlow() {
     } else if (existing.data) {
       router.replace("/dashboard");
     }
-  }, [status, roles, existing.loading, existing.data, router]);
+  }, [status, roles.isAdmin, roles.isStaff, existing.loading, existing.data, router]);
 
   if (status === "loading") return <SlashLoader />;
   if (status === "guest") {
