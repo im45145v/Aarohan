@@ -37,7 +37,6 @@ const ROUTE_ICONS: Record<string, LucideIcon> = {
   "/poc": Users,
   "/admin": ShieldCheck,
   "/admin/settings": Settings,
-  "/sign-in": LogIn,
   [SIGN_OUT_ROUTE]: LogOut,
 };
 

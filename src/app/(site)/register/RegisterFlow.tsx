@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Lock } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { publicConfig } from "@/config/env";
 import { COLLEGES } from "@/data/colleges";
 import { sportsForGender, sportShortLabel } from "@/data/sports";
@@ -31,16 +31,35 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Sign in first, then the form. The submit calls the create-registration Function. */
+/** Entry point: OTP first, then route by role after verification. */
 export function RegisterFlow() {
-  const { status } = useAuth();
+  const { status, roles } = useAuth();
+  const router = useRouter();
+  const userId = status === "user" ? (useAuth().user?.id ?? "") : "";
+  const existing = useResource(
+    useCallback(() => (userId ? fetchMyRegistration(userId) : Promise.resolve(null)), [userId]),
+  );
+
+  useEffect(() => {
+    if (status !== "user") return;
+    if (existing.loading) return;
+
+    if (roles.isAdmin) {
+      router.replace("/admin");
+    } else if (roles.isStaff) {
+      router.replace("/poc");
+    } else if (existing.data) {
+      router.replace("/dashboard");
+    }
+  }, [status, roles, existing.loading, existing.data, router]);
+
   if (status === "loading") return <SlashLoader />;
   if (status === "guest") {
     return (
       <Frame>
         <div className="form-card glass">
           <h2 className="d mb-2" style={{ fontSize: 26 }}>
-            Sign in to register
+            Sign in to continue
           </h2>
           <p className="text-fg-2 text-body mb-4">
             Your registration, QR pass and starred matches live in your account.
@@ -50,24 +69,6 @@ export function RegisterFlow() {
       </Frame>
     );
   }
-  return <RegisterForm />;
-}
-
-function RegisterForm() {
-  const { user, setDisplayName } = useAuth();
-  const router = useRouter();
-  const userId = user?.id ?? "";
-  const email = user?.email ?? "";
-  const existing = useResource(useCallback(() => fetchMyRegistration(userId), [userId]));
-
-  const [name, setName] = useState(user?.name ?? "");
-  const [rollNo, setRollNo] = useState("");
-  const [phone, setPhone] = useState("");
-  const [college, setCollege] = useState("");
-  const [gender, setGender] = useState<GenderValue | "">("");
-  const [sports, setSports] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   if (existing.loading) {
     return (
@@ -78,20 +79,23 @@ function RegisterForm() {
       </Frame>
     );
   }
-  if (existing.data) {
-    return (
-      <Frame>
-        <div className="form-card glass">
-          <EmptyState title="You've already registered.">
-            <Link href="/dashboard" className="underline">
-              Open your dashboard
-            </Link>{" "}
-            to see your status and QR pass.
-          </EmptyState>
-        </div>
-      </Frame>
-    );
-  }
+
+  return <RegisterForm />;
+}
+
+function RegisterForm() {
+  const { user, setDisplayName } = useAuth();
+  const router = useRouter();
+  const email = user?.email ?? "";
+
+  const [name, setName] = useState(user?.name ?? "");
+  const [rollNo, setRollNo] = useState("");
+  const [phone, setPhone] = useState("");
+  const [college, setCollege] = useState("");
+  const [gender, setGender] = useState<GenderValue | "">("");
+  const [sports, setSports] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const events = gender ? sportsForGender(gender) : [];
 

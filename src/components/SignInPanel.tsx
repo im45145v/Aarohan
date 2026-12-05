@@ -17,8 +17,8 @@ function friendly(e: unknown): string {
 }
 
 /**
- * Passwordless sign-in: an emailed 6-digit code or a magic link. Used on
- * /sign-in and inline on /register. New email addresses become new accounts.
+ * Passwordless sign-in: an emailed 6-digit code or a magic link. Used inline
+ * on /register. New email addresses become new accounts.
  */
 export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string; onSignedIn?: () => void }) {
   const auth = useAuth();
