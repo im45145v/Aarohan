@@ -301,7 +301,7 @@ export function AdminHome() {
             <thead>
               <tr className="border-line border-b">
                 <th className="text-caption text-fg-2 p-3 text-left font-bold">College</th>
-                <th className="text-caption text-fg-2 p-3 text-left font-bold">Email</th>
+                <th className="text-caption text-fg-2 p-3 text-left font-bold">Name</th>
                 <th className="text-caption text-fg-2 p-3 text-left font-bold">Sports</th>
                 <th className="text-caption text-fg-2 p-3 text-left font-bold">Status</th>
                 <th className="text-caption text-fg-2 p-3 text-left font-bold">Payment</th>
@@ -317,7 +317,10 @@ export function AdminHome() {
                       <span className="text-body">{r.collegeName}</span>
                     </div>
                   </td>
-                  <td className="text-body p-3">{r.email}</td>
+                  <td className="text-body p-3">
+                    <p className="font-bold">{r.name?.trim() || "Name not available"}</p>
+                    <p className="text-caption text-fg-3">{r.email}</p>
+                  </td>
                   <td className="text-caption text-fg-2 p-3">
                     {r.sports.map((s) => sportShortLabel(s)).join(", ")}
                   </td>
@@ -364,10 +367,11 @@ export function AdminHome() {
       )}
 
       {/* Quick links */}
-      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <QuickLink href="/admin/payments" label="Payments" />
+      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
+        <QuickLink href="/admin/settings" label="Payment & visibility settings" />
+        <QuickLink href="/admin/payments" label="Review UTR payments" />
+        <QuickLink href="/admin/check-in" label="Gate check-in" />
         <QuickLink href="/admin/results" label="Results" />
-        <QuickLink href="/admin/settings" label="Settings" />
       </div>
     </RequireStaff>
   );

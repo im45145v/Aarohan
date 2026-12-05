@@ -75,4 +75,30 @@ describe("validatePaymentSettingsInput", () => {
     assert.equal(result.ok, true);
     if (result.ok) assert.equal(result.value.amount, 942.82);
   });
+
+  it("accepts optional instructions and upi note", () => {
+    const result = validatePaymentSettingsInput({
+      upiId: "fest@okaxis",
+      payeeName: "Committee",
+      amount: 100,
+      instructions: "Submit the 12-digit UTR from your bank app.",
+      upiNote: "Aarohan 3.0",
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.value.instructions, "Submit the 12-digit UTR from your bank app.");
+      assert.equal(result.value.upiNote, "Aarohan 3.0");
+    }
+  });
+
+  it("rejects oversized instructions", () => {
+    const result = validatePaymentSettingsInput({
+      upiId: "fest@okaxis",
+      payeeName: "Committee",
+      amount: 100,
+      instructions: "x".repeat(513),
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error, "instructions_too_long");
+  });
 });

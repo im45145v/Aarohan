@@ -3,8 +3,17 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
-/** QR of the pass code only (the registration reference). It carries no personal data. */
-export function QrCode({ value, size = 150 }: { value: string; size?: number }) {
+/** Renders a QR for an opaque string (gate pass token or UPI pay URL). No personal data in the component. */
+export function QrCode({
+  value,
+  size = 150,
+  label,
+}: {
+  value: string;
+  size?: number;
+  /** Accessible label; defaults to a generic QR description. */
+  label?: string;
+}) {
   const [svg, setSvg] = useState("");
   useEffect(() => {
     let cancelled = false;
@@ -18,7 +27,7 @@ export function QrCode({ value, size = 150 }: { value: string; size?: number }) 
   return (
     <div
       role="img"
-      aria-label={`QR code for pass ${value}`}
+      aria-label={label ?? "QR code"}
       className="[&>svg]:h-full [&>svg]:w-full"
       style={{ width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: svg }}

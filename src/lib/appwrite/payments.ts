@@ -91,6 +91,7 @@ export function paymentActionErrorMessage(e: unknown): string {
       not_owner: "You can only submit a UTR for your own registration.",
       not_admin: "Only admins can review payments.",
       invalid_utr_format: "UTR must be exactly 12 digits.",
+      duplicate_utr: "That UTR is already used on another registration. Double-check the reference or contact the committee.",
       missing_fields: "Missing required fields.",
       reason_required: "A rejection reason is required.",
       not_configured: "The system is not configured yet.",

@@ -51,18 +51,18 @@ export default async function main({ req, res, error }: FnContext) {
       return res.json({ ok: false, error: "not_owner" }, 403);
     }
 
-    // Check for duplicate UTR (excluding this registration's own payment)
+    // Unique index on utr: reject reuse by another registration (fail closed).
     const existing = await db.listRows({
       databaseId: DATABASE_ID,
       tableId: TABLES.payments,
       queries: [Query.equal("utr", trimmedUtr), Query.limit(100)],
     });
-
-    const otherPayments = existing.rows.filter(
+    const claimedElsewhere = existing.rows.some(
       (p: unknown) => (p as { registrationId: string }).registrationId !== registrationId,
     );
-    const isDuplicate = otherPayments.length > 0;
-    const status = isDuplicate ? "duplicate_flagged" : "pending_review";
+    if (claimedElsewhere) {
+      return res.json({ ok: false, error: "duplicate_utr" }, 409);
+    }
 
     // Find or create payment row
     const payments = await db.listRows({
@@ -73,9 +73,9 @@ export default async function main({ req, res, error }: FnContext) {
 
     const now = new Date().toISOString();
     let paymentId: string;
+    const status = "pending_review";
 
     if (payments.rows.length > 0) {
-      // Update existing payment
       const payment = payments.rows[0];
       await db.updateRow({
         databaseId: DATABASE_ID,
@@ -92,7 +92,6 @@ export default async function main({ req, res, error }: FnContext) {
       });
       paymentId = payment.$id;
     } else {
-      // Create new payment row
       const settings = await db.getRow({
         databaseId: DATABASE_ID,
         tableId: TABLES.settings,
@@ -105,7 +104,7 @@ export default async function main({ req, res, error }: FnContext) {
         rowId: ID.unique(),
         data: {
           registrationId,
-          mode: "upi_manual",
+          mode: "manual_upi",
           amount: settings.amount || 942.82,
           status,
           utr: trimmedUtr,
@@ -115,14 +114,13 @@ export default async function main({ req, res, error }: FnContext) {
       paymentId = payment.$id;
     }
 
-    // Log the event
     await logPaymentEvent(client, {
       actor: userId,
-      action: isDuplicate ? "utr_duplicate_flagged" : "utr_submitted",
+      action: "utr_submitted",
       paymentRef: paymentId,
     });
 
-    return res.json({ ok: true, paymentId, isDuplicate });
+    return res.json({ ok: true, paymentId, isDuplicate: false });
   } catch (e) {
     error(e);
     return res.json({ ok: false, error: "server_error" }, 500);

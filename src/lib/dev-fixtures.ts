@@ -226,6 +226,8 @@ export const FIXTURE_SETTINGS: PaymentSettings = {
   payeeName: "Fixture Payee",
   amount: 942.82,
   razorpayEnabled: false,
+  instructions: "After paying, copy the 12-digit UTR from your UPI app and submit it on the dashboard.",
+  upiNote: "Aarohan 3.0",
 };
 
 /** POC/admin list fixtures. Primary label is the account name, never the email. */

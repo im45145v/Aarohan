@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { publicConfig } from "@/config/env";
 import { COLLEGES } from "@/data/colleges";
 import { sportsForGender, sportShortLabel } from "@/data/sports";
-import { fetchMyRegistration } from "@/lib/appwrite/data";
+import { fetchMyRegistration, fetchPaymentSettings } from "@/lib/appwrite/data";
 import { registrationMessage, submitRegistration } from "@/lib/appwrite/register";
 import type { RegistrationRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -102,6 +102,8 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
   const [sports, setSports] = useState<string[]>(initial?.sports ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const paymentSettings = useResource(fetchPaymentSettings);
+  const feeInr = paymentSettings.data?.amount ?? publicConfig.feeInr;
 
   const events = gender ? sportsForGender(gender) : [];
 
@@ -317,7 +319,7 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
         <div>
           <p className="text-fg-2 text-caption">Fee per person</p>
           <p className="d" style={{ fontSize: 26, lineHeight: 1.1 }}>
-            {formatInr(publicConfig.feeInr)}
+            {formatInr(feeInr)}
           </p>
         </div>
         <button type="submit" disabled={busy} className="btn btn-primary flex-1">

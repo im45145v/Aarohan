@@ -14,6 +14,10 @@ export type PaymentSettingsInput = {
   amount: number;
   activeMode?: string;
   razorpayEnabled?: boolean;
+  /** Shown under the participant pay card. */
+  instructions?: string | null;
+  /** Optional UPI `tn` (transaction note) embedded in the pay QR / deep link. */
+  upiNote?: string | null;
 };
 
 export type PaymentSettingsValidation =
@@ -40,6 +44,9 @@ export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValid
 
   const upiId = typeof body.upiId === "string" ? body.upiId.trim() : "";
   const payeeName = typeof body.payeeName === "string" ? body.payeeName.trim() : "";
+  const instructions =
+    typeof body.instructions === "string" ? body.instructions.trim() : body.instructions === null ? "" : "";
+  const upiNote = typeof body.upiNote === "string" ? body.upiNote.trim() : body.upiNote === null ? "" : "";
   const amountRaw = body.amount;
   const amount =
     typeof amountRaw === "number"
@@ -58,6 +65,13 @@ export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValid
     return { ok: false, error: "invalid_amount", field: "amount" };
   }
   if (amount > 1_000_000) return { ok: false, error: "amount_too_large", field: "amount" };
+
+  if (instructions.length > 512) {
+    return { ok: false, error: "instructions_too_long", field: "instructions" };
+  }
+  if (upiNote.length > 80) {
+    return { ok: false, error: "upi_note_too_long", field: "upiNote" };
+  }
 
   if (activeMode === "manual_upi") {
     if (!upiId) return { ok: false, error: "upi_required", field: "upiId" };
@@ -78,6 +92,8 @@ export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValid
       payeeName,
       amount,
       razorpayEnabled,
+      instructions: instructions || null,
+      upiNote: upiNote || null,
     },
   };
 }

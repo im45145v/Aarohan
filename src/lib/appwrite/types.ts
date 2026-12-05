@@ -101,4 +101,8 @@ export interface PaymentSettings {
   payeeName?: string | null;
   amount: number;
   razorpayEnabled: boolean;
+  /** Participant-facing help under the pay card (how to find UTR, remarks, etc.). */
+  instructions?: string | null;
+  /** Optional UPI transaction note (`tn`) embedded in the pay QR / deep link. */
+  upiNote?: string | null;
 }
