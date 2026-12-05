@@ -97,13 +97,15 @@ test("side menu follows the same rules; guests get no Dashboard or My pass", () 
 
 test("staff menu: admin sees Admin, a POC sees POC approvals only, others see nothing", () => {
   assert.deepEqual(labels(buildStaffMenu("admin")), [
-    "Results",
+    "Check-in",
+    "Schedule",
+    "Venues",
     "Payments",
     "POC approvals",
     "Admin",
     "Settings",
   ]);
-  assert.deepEqual(labels(buildStaffMenu("staff")), ["POC approvals"]);
+  assert.deepEqual(labels(buildStaffMenu("staff")), ["Check-in", "POC approvals"]);
   assert.deepEqual(buildStaffMenu("participant"), []);
   assert.deepEqual(buildStaffMenu("guest"), []);
 });
