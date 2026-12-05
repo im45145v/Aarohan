@@ -17,7 +17,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr, timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { useStarred } from "@/lib/useStarred";
-import { RibbonBar, RibbonLoader } from "@/components/Ribbon";
+import { RibbonLoader } from "@/components/Ribbon";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { QrCode } from "./QrCode";
 
@@ -103,7 +103,6 @@ export function Dashboard() {
             </div>
           )}
         </div>
-        <RibbonBar />
       </section>
 
       <Kicker className="text-text-2 mt-[18px] mb-2.5">Your events</Kicker>

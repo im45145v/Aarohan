@@ -71,14 +71,6 @@ export function MedalTable() {
               </p>
             </div>
           </div>
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-1"
-            style={{
-              background:
-                "linear-gradient(90deg, var(--color-ribbon-red) 0 20%, var(--color-ribbon-amber) 20% 40%, var(--color-ribbon-green) 40% 60%, var(--color-ribbon-pink) 60% 80%, var(--color-ribbon-teal) 80%)",
-            }}
-          />
         </section>
       ) : (
         <div className="mb-3">

@@ -5,7 +5,6 @@ import { FEST } from "@/data/fest";
 import { SPORT_EVENTS } from "@/data/sports";
 import { formatInr } from "@/lib/format";
 import { FestDates } from "@/components/FestDates";
-import { RibbonBar } from "@/components/Ribbon";
 
 export default function HomePage() {
   const stats = [
@@ -16,7 +15,6 @@ export default function HomePage() {
   ];
   return (
     <div className="pt-3">
-      <RibbonBar className="-skew-y-3" />
       <FestDates className="mt-8" />
       <h1 className="text-heading mt-2.5 mb-2">
         Three days.
