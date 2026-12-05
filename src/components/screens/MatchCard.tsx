@@ -2,6 +2,7 @@ import { sportShortLabel } from "@/data/sports";
 import type { CollegeRow, EventRow, VenueRow } from "@/lib/appwrite/types";
 import { timeIST } from "@/lib/format";
 import { CollegeBadge, DiamondStar } from "@/components/ui";
+import { LiveBadge } from "@/components/LiveBadge";
 import { collegeBySlug } from "@/data/colleges";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
   starred: boolean;
   onToggleStar: () => void;
   compact?: boolean;
+  live?: boolean;
 }
 
 export function eventTitle(e: EventRow): string {
@@ -31,14 +33,19 @@ function Team({ slug, colleges, reverse }: { slug: string; colleges: CollegeRow[
 }
 
 /** A head-to-head match (live or completed). Heats and boards without two colleges show the title only. */
-export function MatchCard({ event, venue, colleges, starred, onToggleStar, compact }: Props) {
+export function MatchCard({ event, venue, colleges, starred, onToggleStar, compact, live }: Props) {
   const head = event.homeCollegeId && event.awayCollegeId;
   const hasScore = event.homeScore != null && event.awayScore != null;
   const meta = [event.progress, venue?.name].filter(Boolean).join(" · ");
   return (
-    <article className="bg-charcoal-2 border-line-dark rounded-2 border p-3.5">
+    <article className="match glass" style={{ marginBottom: compact ? 0 : undefined }}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="date-lockup text-caption">{eventTitle(event)}</h3>
+        {live ? <LiveBadge /> : null}
+        <h3
+          className={live ? "text-fg-2 text-caption min-w-0 flex-1 text-right" : "date-lockup text-caption"}
+        >
+          {eventTitle(event)}
+        </h3>
         <DiamondStar
           on={starred}
           label={`${starred ? "Unstar" : "Star"} ${eventTitle(event)}`}
@@ -54,11 +61,10 @@ export function MatchCard({ event, venue, colleges, starred, onToggleStar, compa
           >
             {hasScore ? (
               <>
-                {event.homeScore} <span className="font-body text-text-2 text-[18px]">:</span>{" "}
-                {event.awayScore}
+                {event.homeScore} <span className="text-fg-3 mx-1.5 text-[22px]">:</span> {event.awayScore}
               </>
             ) : (
-              <span className="font-body text-text-2 text-body font-bold">vs</span>
+              <span className="font-body text-fg-2 text-body font-bold">vs</span>
             )}
           </p>
           <Team slug={event.awayCollegeId!} colleges={colleges} reverse={!compact} />
@@ -66,7 +72,7 @@ export function MatchCard({ event, venue, colleges, starred, onToggleStar, compa
       ) : event.title ? (
         <p className="text-body mt-2 font-bold">{event.title}</p>
       ) : null}
-      {meta ? <p className="text-text-3 text-caption mt-2">{meta}</p> : null}
+      {meta ? <p className="text-fg-3 text-caption mt-2">{meta}</p> : null}
     </article>
   );
 }
@@ -78,11 +84,11 @@ export function UpNextCard({ event, venue, starred, onToggleStar }: Omit<Props, 
   const fixture = home && away ? `${home.shortName} vs ${away.shortName}` : event.title;
   const meta = [fixture, venue?.name].filter(Boolean).join(" · ");
   return (
-    <article className="bg-charcoal-2 border-line-dark rounded-2 flex items-center gap-3.5 border p-3.5">
+    <article className="next-row">
       <p className="font-display text-[22px] leading-none">{timeIST(event.start)}</p>
       <div className="min-w-0 flex-1">
         <h3 className="text-body font-bold">{eventTitle(event)}</h3>
-        {meta ? <p className="text-text-3 text-caption">{meta}</p> : null}
+        {meta ? <p className="text-fg-3 text-caption">{meta}</p> : null}
       </div>
       <DiamondStar
         on={starred}

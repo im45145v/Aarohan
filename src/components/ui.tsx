@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { Star } from "lucide-react";
 import { collegeLogoUrl } from "@/lib/appwrite/client";
 import { collegeBySlug } from "@/data/colleges";
 import type { MedalKind } from "@/lib/appwrite/types";
@@ -20,8 +21,8 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`text-caption rounded-1 inline-flex h-[34px] items-center border px-3 font-bold ${
-        selected ? "bg-paper text-ink border-paper" : "border-text-3 text-text-2 hover:bg-charcoal-3"
+      className={`text-caption inline-flex h-[34px] items-center rounded-full border px-3.5 font-bold ${
+        selected ? "bg-fg text-bg border-fg" : "border-line bg-bg text-fg-2 hover:bg-fg/10"
       }`}
       {...rest}
     >
@@ -33,9 +34,9 @@ export function Chip({
 /** Empty state: says what is missing and when it fills in. No fake rows. */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="bg-charcoal-2 border-line-dark rounded-2 border p-4">
+    <div className="bg-bg-2 border-line rounded-2 border p-4">
       <p className="text-body font-bold">{title}</p>
-      {children ? <div className="text-text-2 text-body mt-1">{children}</div> : null}
+      {children ? <div className="text-fg-2 text-body mt-1">{children}</div> : null}
     </div>
   );
 }
@@ -68,7 +69,7 @@ export function CollegeBadge({
   return (
     <span
       aria-hidden
-      className="bg-line-dark text-paper grid shrink-0 place-items-center rounded-full font-bold"
+      className="bg-line text-fg grid shrink-0 place-items-center rounded-full font-bold"
       style={{ width: size, height: size, fontSize: size >= 40 ? 14 : 12 }}
     >
       {college?.initials ?? slug.slice(0, 2).toUpperCase()}
@@ -106,7 +107,7 @@ export function MedalKey({ medal, label }: { medal: MedalKind; label: string }) 
   );
 }
 
-/** Gold diamond for starred matches: outline when off, filled when on. Gold is a fill here, never text. */
+/** Star for starred matches: outline when off, gold-filled when on. Gold is a fill here, never text. */
 export function DiamondStar({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
   return (
     <button
@@ -116,7 +117,13 @@ export function DiamondStar({ on, label, onToggle }: { on: boolean; label: strin
       onClick={onToggle}
       className="-m-3 grid h-11 w-11 shrink-0 place-items-center"
     >
-      <span className={`border-gold rounded-1 block h-4 w-4 rotate-45 border-2 ${on ? "bg-gold" : ""}`} />
+      <Star
+        size={20}
+        strokeWidth={2}
+        aria-hidden="true"
+        className={on ? "text-fg" : "text-fg-3"}
+        fill={on ? "var(--color-gold)" : "none"}
+      />
     </button>
   );
 }
@@ -126,7 +133,7 @@ export function StatusPill({ tone, children }: { tone: "good" | "pending"; child
   return (
     <span
       className={`text-caption rounded-1 shrink-0 px-2 py-1 font-bold ${
-        tone === "good" ? "bg-green text-paper" : "border-text-3 text-text-2 border"
+        tone === "good" ? "bg-green text-white" : "border-fg-3 text-fg-2 border"
       }`}
     >
       {children}

@@ -23,17 +23,17 @@ Appwrite Cloud (sgp)
         set-college-logo, email-gateway-skeleton
 ```
 
-| Path                    | What                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/*`             | Routes: `/`, `/register`, `/schedule`, `/medals`, `/dashboard`, `/venues`, `/admin`, `/poc`, plus `manifest.ts`, `loading.tsx`, icons |
-| `src/styles/tokens.css` | Ludo's design tokens v0.2, copied verbatim. Replace the file to update                                                                |
-| `src/config/env.ts`     | The one config module. Every URL, ID and address comes from env                                                                       |
-| `src/data/`             | Fest facts, the sports list (single source of sport IDs), colleges                                                                    |
-| `src/lib/appwrite/`     | Resource IDs, browser client, row-permission helpers                                                                                  |
-| `scripts/`              | `appwrite-setup.ts`, `seed-placeholders.ts`, `appwrite-verify.ts` (run by hand only)                                                  |
-| `functions/`            | Appwrite Function stubs and the `payment_events` log helper                                                                           |
-| `docs/brand/`           | Brand guideline slides (colour, typography)                                                                                           |
-| `public/brand/`         | Wordmarks (`-dark` for charcoal grounds, `-light` for paper) and favicon                                                              |
+| Path                    | What                                                                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/*`             | Routes: `/` (Home), plus everything else under `(site)/`: `/register`, `/schedule`, `/medals`, `/dashboard`, `/venues`, `/admin`, `/poc`, plus `manifest.ts`, `loading.tsx`, icons |
+| `src/styles/tokens.css` | Ludo's design tokens v0.3 (light and dark themes, glass, slash mark), copied verbatim. Replace the file to update                                                                  |
+| `src/config/env.ts`     | The one config module. Every URL, ID and address comes from env                                                                                                                    |
+| `src/data/`             | Fest facts, the sports list (single source of sport IDs), colleges                                                                                                                 |
+| `src/lib/appwrite/`     | Resource IDs, browser client, row-permission helpers                                                                                                                               |
+| `scripts/`              | `appwrite-setup.ts`, `seed-placeholders.ts`, `appwrite-verify.ts` (run by hand only)                                                                                               |
+| `functions/`            | Appwrite Function stubs and the `payment_events` log helper                                                                                                                        |
+| `docs/brand/`           | Brand guideline slides (colour, typography)                                                                                                                                        |
+| `public/brand/`         | Wordmarks (`-dark` for charcoal grounds, `-light` for paper) and favicon                                                                                                           |
 
 Appwrite 1.8+ renamed collections → tables, attributes → columns, documents →
 rows, documentSecurity → rowSecurity. The code uses the new names.
@@ -94,6 +94,41 @@ shows sample events/venues/results; `NEXT_PUBLIC_AUTH_MOCK=1` fakes sign-in
 starts signed in (`admin@` sees staff menu, `pending@` shows a pending registration).
 
 `npm test` runs the registration-validation and medal-ranking unit tests.
+
+## Look and feel (v0.3)
+
+Ludo's v0.3 redesign: glass over photography, light and dark themes, slanted Anton headings.
+
+- **Themes:** tokens in `src/styles/tokens.css` (Ludo's file, copied verbatim) define semantic variables (`--bg`, `--fg`, `--glass`...). With nothing stored the site follows `prefers-color-scheme`. The sun/moon toggle (mobile header) and the light/system/dark toggle (desktop nav) set `data-theme` on `<html>` and keep the choice in `localStorage` (`aarohan-theme`). An inline script in `<head>` (`THEME_INIT_SCRIPT` in `src/lib/theme.ts`) applies it before first paint, so there is no flash.
+- **Glass:** the `.glass` class (22px backdrop blur) is on the nav, stat strip, tab bar, form card, footer and live cards. It falls back to a solid panel under `@supports not (backdrop-filter)` and `prefers-reduced-transparency`.
+- **Colour in code:** use the theme-aware utilities (`bg-bg`, `bg-bg-2`, `text-fg`, `text-fg-2`, `text-fg-3`, `border-line`, `text-link`) or the CSS variables. Never hard-code a hex. The five ribbon colours appear only in the slash mark beside the wordmark (`src/components/Wordmark.tsx`); there are no ribbon bars anywhere. Gold is a fill (Register button, active tab pill, medal chips) or display text on dark photos, never text on paper.
+- **Slanted headings:** `.it` applies `transform: skewX(-8deg)`. Anton has no italic and `font-style: italic` is never used. Anton stays uppercase at 20px or more; Montserrat is 400 and 700 only.
+- **Layout:** under 1024px there is a header (wordmark, theme flip, menu sheet) and a floating glass tab bar with a gold active pill. From 1024px up there is a glass nav (links, theme toggle, account menu, Register) and a glass footer. Home owns its full-bleed hero; every other screen sits in the `(site)` route group, which supplies the page frame (`.page`).
+- **Component CSS:** `src/styles/aarohan.css`, ported from Ludo's `mobile.html` and `desktop.html`.
+- **Photos:** all placeholders, listed in `docs/PLACEHOLDER-PHOTOS.md`.
+- **Sample content:** Schedule and Medals show a "Sample" tag while dev fixtures stand in for real data, and Home's "Three days" preview is labelled "Sample fixtures".
+
+## Page visibility
+
+Admins decide who can see **Schedule**, **Medals** and **Venues**. Each page has one level:
+
+| Level        | Who can open it                    |
+| ------------ | ---------------------------------- |
+| Hidden       | admins only (default)              |
+| Staff        | admins and any `poc-*` team member |
+| Participants | any signed-in user                 |
+| Public       | everyone                           |
+
+A page the viewer can't see doesn't exist for them. It is missing from the tab bar, side menu, Home, Dashboard and sign-in links, and its URL (and subroutes) return the site's normal 404 with a real 404 status. Hidden routes are not prefetched, are left out of `sitemap.xml`, and any page that isn't public is `noindex`.
+
+- **One rule set:** `src/lib/visibility.ts` (`canView` and friends) drives every menu, link, bar and the proxy. `tests/visibility.test.ts` covers the matrix.
+- **404 gating:** `src/proxy.ts` rewrites gated URLs to a nonexistent path for viewers who can't see them. The viewer role comes from an httpOnly cookie (`aarohan_jwt`) that the browser keeps in sync through `/api/session`; the proxy verifies it against Appwrite and fails closed.
+- **Admin settings:** `/admin/settings` has one card per page and a single "Save visibility" button. Switching to Public asks for confirmation first.
+- **Server-side enforcement:** the `set-visibility` Function (admin only) writes the `settings/visibility` row and syncs table and row permissions for events, venues and results. The `visibility` row itself is readable by everyone (the levels are not secret).
+- **Seeding:** `npm run appwrite:visibility` seeds the row as all hidden if missing (never overwrites) and re-applies permissions from the stored levels.
+- **Deploying:** deploy `functions/set-visibility` like the other Functions (see `functions/README.md`). Until it is deployed, Save visibility only works in mock mode.
+- **Caveat:** `npm run appwrite:setup` skips permissions on visibility-managed tables. If you run it from a branch that predates this feature it resets them, so run `npm run appwrite:visibility` afterwards.
+- **Dev:** `NEXT_PUBLIC_DEV_VISIBILITY` (for example `timeline=public,medals=staff`) sets levels with fixtures on; unset means all public. Ignored in production.
 
 ## Appwrite setup and seed
 
@@ -165,9 +200,9 @@ five IIMs appear in the registration dropdown.
 
 ## Brand
 
-Dark first: Arena Charcoal is the background of every page. Anton for display
+Light and dark themes (see "Look and feel" above). Anton for display
 (uppercase, never under 20px, never paragraphs), Montserrat 400/700 for text.
-Trophy Gold is an accent for prizes and winners only and is never text on
-Paper. The five ribbon colours are used only together, as streaks. Medal
-colours are fills with Ink text. Guidelines: `docs/brand/`. Anton is
-self-hosted under the SIL Open Font License (`src/fonts/OFL.txt`).
+Trophy Gold is a fill, or display text on dark photos, and is never text on
+Paper. The five ribbon colours appear only in the slash mark beside the
+wordmark. Medal colours are fills with Ink text. Guidelines: `docs/brand/`.
+Anton is self-hosted under the SIL Open Font License (`src/fonts/OFL.txt`).

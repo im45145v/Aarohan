@@ -63,20 +63,20 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
     });
   };
 
-  const field = "border-text-3 bg-charcoal rounded-1 text-body h-11 w-full border px-3";
+  const field = "field";
 
   if (step === "link") {
     return (
-      <div className="bg-charcoal-2 border-line-dark rounded-2 border p-4">
+      <div className="panel p-4">
         <p className="text-body font-bold">Check your inbox.</p>
-        <p className="text-text-2 text-body mt-1">
-          We sent a sign-in link to <strong className="text-paper">{email}</strong>. Open it on this device to
+        <p className="text-fg-2 text-body mt-1">
+          We sent a sign-in link to <strong className="text-fg">{email}</strong>. Open it on this device to
           continue.
         </p>
         <button
           type="button"
           onClick={() => setStep("email")}
-          className="text-text-2 text-caption mt-3 underline"
+          className="text-fg-2 text-caption mt-3 underline"
         >
           Use a different email
         </button>
@@ -87,8 +87,8 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
   if (step === "code") {
     return (
       <form onSubmit={verify} className="space-y-3">
-        <p className="text-text-2 text-body">
-          We emailed a 6-digit code to <strong className="text-paper">{email}</strong>.
+        <p className="text-fg-2 text-body">
+          We emailed a 6-digit code to <strong className="text-fg">{email}</strong>.
         </p>
         <div>
           <label htmlFor="otp" className="text-caption mb-1.5 block font-bold">
@@ -111,11 +111,7 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
             {error}
           </p>
         ) : null}
-        <button
-          type="submit"
-          disabled={busy || code.length !== 6}
-          className="btn-primary flex h-[50px] w-full items-center justify-center disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy || code.length !== 6} className="btn btn-primary w-full">
           {busy ? "Checking…" : "Sign in"}
         </button>
         <button
@@ -124,7 +120,7 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
             setStep("email");
             setCode("");
           }}
-          className="text-text-2 text-caption underline"
+          className="text-fg-2 text-caption underline"
         >
           Use a different email
         </button>
@@ -148,7 +144,7 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
           className={field}
         />
       </div>
-      <p className="text-text-3 text-caption">
+      <p className="text-fg-3 text-caption">
         No password. We email you a code or a link. New here? Signing in creates your account.
       </p>
       {error ? (
@@ -156,19 +152,10 @@ export function SignInPanel({ next = "/dashboard", onSignedIn }: { next?: string
           {error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={busy || !email}
-        className="btn-primary flex h-[50px] w-full items-center justify-center disabled:opacity-60"
-      >
+      <button type="submit" disabled={busy || !email} className="btn btn-primary w-full">
         {busy ? "Sending…" : "Email me a code"}
       </button>
-      <button
-        type="button"
-        disabled={busy || !email}
-        onClick={sendLink}
-        className="border-text-3 text-body rounded-1 flex h-11 w-full items-center justify-center border font-bold disabled:opacity-60"
-      >
+      <button type="button" disabled={busy || !email} onClick={sendLink} className="btn btn-ghost w-full">
         Email me a sign-in link instead
       </button>
     </form>

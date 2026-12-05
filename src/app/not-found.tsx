@@ -3,11 +3,11 @@ import { PageTitle } from "@/components/PageTitle";
 
 export default function NotFound() {
   return (
-    <div>
+    <main id="main" className="page">
       <PageTitle title="Out of bounds" intro="That page isn't on the field." />
-      <Link href="/" className="btn-primary">
+      <Link href="/" className="btn btn-primary">
         Back to home
       </Link>
-    </div>
+    </main>
   );
 }

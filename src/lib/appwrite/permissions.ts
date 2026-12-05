@@ -7,7 +7,8 @@
  * (API key). POC teams have read, not update, on registration rows.
  */
 import { Permission, Role } from "appwrite";
-import { ADMINS_TEAM_ID, pocTeamId } from "../../data/colleges";
+import { ADMINS_TEAM_ID, COLLEGES, pocTeamId } from "../../data/colleges";
+import type { VisibilityLevel } from "../visibility";
 
 /** A registration: the participant and their college's POC team can read it. */
 export function registrationPermissions(userId: string, collegeSlug: string): string[] {
@@ -29,8 +30,31 @@ export function paymentPermissions(userId: string, collegeSlug: string): string[
   ];
 }
 
-/** A result is public only once published. */
-export function resultPermissions(published: boolean): string[] {
-  const base = [Permission.read(Role.team(ADMINS_TEAM_ID))];
-  return published ? [...base, Permission.read(Role.any())] : base;
+/**
+ * Read roles for a visibility level, as Appwrite permission strings:
+ * hidden -> team:admins; staff -> team:admins + every poc-* team;
+ * participants -> users; public -> any.
+ */
+export function levelReadPermissions(level: VisibilityLevel): string[] {
+  const admins = Permission.read(Role.team(ADMINS_TEAM_ID));
+  switch (level) {
+    case "hidden":
+      return [admins];
+    case "staff":
+      return [admins, ...COLLEGES.map((c) => Permission.read(Role.team(pocTeamId(c.slug))))];
+    case "participants":
+      return [Permission.read(Role.users())];
+    case "public":
+      return [Permission.read(Role.any())];
+  }
+}
+
+/**
+ * A result row. Unpublished rows are admin-only whatever the page level.
+ * Published rows are readable by the roles the Medals page level allows, so
+ * the published flag and the page level both apply.
+ */
+export function resultPermissions(published: boolean, level: VisibilityLevel): string[] {
+  const admins = [Permission.read(Role.team(ADMINS_TEAM_ID))];
+  return published && level !== "hidden" ? levelReadPermissions(level) : admins;
 }

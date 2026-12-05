@@ -2,48 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useNavState } from "@/lib/VisibilityProvider";
 import { NavIcon } from "./NavIcon";
-import { TABS, activeHref } from "./nav";
+import { HiddenBadge } from "./VisibilityIcons";
+import { activeHref, buildTabs } from "./nav";
 
 /**
- * Mobile bottom tab bar: 22px icon with the label underneath. The active tab
- * is a Court Blue pill with a white icon. Hidden from md up (side menu takes
- * over) and on /register, where a sticky action bar replaces it.
+ * Mobile floating glass tab bar: 21px icon with the label underneath. The
+ * active tab is a gold pill with an ink icon, in both themes. Tabs the viewer
+ * can't see are removed and the rest share the width. Admins see every tab,
+ * with a small eye badge on pages others can't fully see. Hidden from 1024px
+ * up (the nav takes over) and on /register, where the action bar replaces it.
  */
 export function BottomTabBar() {
   const pathname = usePathname();
+  const nav = useNavState();
   if (pathname.startsWith("/register")) return null;
-  const active = activeHref(pathname, TABS);
+  const tabs = buildTabs(nav);
+  const active = activeHref(pathname, tabs);
   return (
     <nav
       aria-label="Primary"
-      className="border-line-dark bg-charcoal-2 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="tab-bar glass"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      <ul className="grid grid-cols-5">
-        {TABS.map((t) => {
-          const on = t.href === active;
-          return (
-            <li key={t.href}>
-              <Link
-                href={t.href}
-                aria-current={on ? "page" : undefined}
-                className={`text-caption flex flex-col items-center justify-center gap-[5px] pt-2.5 pb-2 font-bold ${
-                  on ? "text-paper" : "text-text-3"
-                }`}
-              >
-                <span
-                  className={`flex h-[30px] w-[52px] items-center justify-center rounded-full ${
-                    on ? "bg-blue text-white" : ""
-                  }`}
-                >
-                  <NavIcon route={t.href} size={22} />
+      {tabs.map((t) => {
+        const on = t.href === active;
+        const level = nav.levelOf(t.href);
+        const gated = level !== null && level !== "public";
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            prefetch={gated ? false : undefined}
+            aria-current={on ? "page" : undefined}
+          >
+            <span className="pill">
+              <NavIcon route={t.href} size={22} />
+              {nav.role === "admin" && gated ? (
+                <span className="absolute -top-1 right-0 rounded-full shadow-[0_0_0_2px_var(--glass-strong)]">
+                  <HiddenBadge size={15} />
                 </span>
-                {t.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+              ) : null}
+            </span>
+            {t.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

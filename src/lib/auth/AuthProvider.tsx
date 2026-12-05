@@ -10,19 +10,13 @@
  * (OTP 123456) so the flow can be tried without sending any email.
  */
 import { ID } from "appwrite";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-  useSyncExternalStore,
-} from "react";
+import { useRouter } from "next/navigation";
+import { useHydrated } from "@/lib/useHydrated";
+import { pageForPath } from "@/lib/visibility";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { publicConfig } from "@/config/env";
 import { getAppwrite } from "@/lib/appwrite/client";
-import { NO_ROLES, rolesFromTeamIds, type Roles } from "./roles";
+import { NO_ROLES, rolesFromTeamIds, mockTeamIds, type Roles } from "./roles";
 
 export interface SessionUser {
   id: string;
@@ -51,10 +45,7 @@ const MOCK_KEY = "aarohan:mock-session";
 const MOCK_CODE = "123456";
 
 function mockRoles(email: string): Roles {
-  const local = email.split("@")[0] ?? "";
-  if (local.startsWith("admin")) return rolesFromTeamIds(["admins"]);
-  if (local.startsWith("poc-")) return rolesFromTeamIds([`poc-${local.slice(4)}`]);
-  return NO_ROLES;
+  return rolesFromTeamIds(mockTeamIds(email));
 }
 
 interface Loaded {
@@ -89,6 +80,43 @@ async function loadSession(): Promise<Loaded> {
   }
 }
 
+const SYNC_AT_KEY = "aarohan:session-synced-at";
+const SYNC_EVERY_MS = 10 * 60 * 1000;
+const COOKIE_LIFE_MS = 13 * 60 * 1000;
+
+/**
+ * Mirrors the session into a short-lived first-party cookie (see
+ * /api/session) so the proxy can decide who may open a page. Returns true when
+ * it stored a cookie.
+ */
+async function syncServerSession(user: SessionUser | null): Promise<boolean> {
+  try {
+    if (!user) {
+      if (window.localStorage.getItem(SYNC_AT_KEY)) {
+        await fetch("/api/session", { method: "DELETE" });
+        window.localStorage.removeItem(SYNC_AT_KEY);
+      }
+      return false;
+    }
+    let body: Record<string, string>;
+    if (publicConfig.dev.mockAuth) body = { mock: user.email };
+    else {
+      const aw = getAppwrite();
+      if (!aw) return false;
+      body = { jwt: (await aw.account.createJWT()).jwt };
+    }
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) window.localStorage.setItem(SYNC_AT_KEY, String(Date.now()));
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Loaded>({ status: "loading", user: null, roles: NO_ROLES });
 
@@ -101,6 +129,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  const router = useRouter();
+  const userKey = state.user?.id ?? "";
+  useEffect(() => {
+    if (state.status === "loading") return;
+    const user = state.status === "user" ? state.user : null;
+    const previous = Number(window.localStorage.getItem(SYNC_AT_KEY) ?? 0);
+    const wasStale = Date.now() - previous > COOKIE_LIFE_MS;
+    let cancelled = false;
+    void syncServerSession(user).then((stored) => {
+      // Opened a gated URL with an expired cookie: ask the server again, once.
+      if (stored && wasStale && !cancelled && pageForPath(window.location.pathname)) router.refresh();
+    });
+    if (!user) return () => void (cancelled = true);
+    const id = setInterval(() => void syncServerSession(user), SYNC_EVERY_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status, userKey, router]);
 
   const api = useMemo<AuthApi>(() => {
     const mock = publicConfig.dev.mockAuth;
@@ -158,8 +207,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }
 
-const noopSubscribe = () => () => {};
-
 /**
  * Consumers inside a Suspense boundary can hydrate after the session has
  * loaded. Serving the "loading" state until this consumer has hydrated keeps
@@ -167,11 +214,7 @@ const noopSubscribe = () => () => {};
  */
 export function useAuth(): AuthApi {
   const ctx = useContext(AuthContext);
-  const hydrated = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const masked = useMemo(
     () => (ctx ? { ...ctx, status: "loading" as const, user: null, roles: NO_ROLES } : null),
     [ctx],

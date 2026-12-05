@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { RibbonLoader } from "@/components/Ribbon";
+import { SlashLoader } from "@/components/Wordmark";
 import { EmptyState } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { safeNext } from "@/lib/auth/safeNext";
@@ -39,5 +39,5 @@ export function Callback() {
       </EmptyState>
     );
   }
-  return <RibbonLoader label="Signing you in" />;
+  return <SlashLoader label="Signing you in" />;
 }

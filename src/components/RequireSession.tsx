@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { RibbonLoader } from "./Ribbon";
+import { SlashLoader } from "./Wordmark";
 
 /**
  * Client-side session gate. Appwrite sessions live in the browser, so the
@@ -19,7 +19,7 @@ export function RequireSession({ next, children }: { next: string; children: Rea
   }, [status, next, router]);
 
   if (status !== "user")
-    return <RibbonLoader label={status === "guest" ? "Taking you to sign in" : "Loading"} />;
+    return <SlashLoader label={status === "guest" ? "Taking you to sign in" : "Loading"} />;
   return <>{children}</>;
 }
 
@@ -29,7 +29,21 @@ export function RequireStaff({ next, children }: { next: string; children: React
   return (
     <RequireSession next={next}>
       {status === "user" && !roles.isStaff ? (
-        <p className="text-text-2 text-body">This area is for the organising committee and college POCs.</p>
+        <p className="text-fg-2 text-body">This area is for the organising committee and college POCs.</p>
+      ) : (
+        children
+      )}
+    </RequireSession>
+  );
+}
+
+/** Admin gate: members of the `admins` team only. */
+export function RequireAdmin({ next, children }: { next: string; children: ReactNode }) {
+  const { status, roles } = useAuth();
+  return (
+    <RequireSession next={next}>
+      {status === "user" && !roles.isAdmin ? (
+        <p className="text-fg-2 text-body">This area is for central admins.</p>
       ) : (
         children
       )}

@@ -46,10 +46,11 @@ async function ensureTable(t: TableDef) {
       databaseId: DATABASE_ID,
       tableId: t.id,
       name: t.name,
-      permissions: t.permissions,
+      // Visibility-managed tables keep whatever read permissions page visibility set.
+      ...(t.visibilityManaged ? {} : { permissions: t.permissions }),
       rowSecurity: t.rowSecurity,
     });
-    console.log(`~ table ${t.id}`);
+    console.log(`~ table ${t.id}${t.visibilityManaged ? " (permissions left to page visibility)" : ""}`);
   } catch (err) {
     if (!isNotFound(err)) throw err;
     await db.createTable({

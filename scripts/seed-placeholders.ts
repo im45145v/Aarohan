@@ -9,8 +9,11 @@
  * admin panel: invite the real POC/admin, then remove the placeholder member.
  * Seeds:
  * - one row per college in `colleges`
- * - "Central Admin (placeholder)" <admin@example.com> in team `admins`
- * - "POC – <IIM> (placeholder)" <poc-<slug>@example.com> in each `poc-<slug>` team
+ * - "Central Admin (placeholder)" <COMMITTEE_EMAIL local+admin@domain> in team `admins`
+ * - "POC – <IIM> (placeholder)" <COMMITTEE_EMAIL local+poc-<slug>@domain> in each `poc-<slug>` team
+ *
+ * The emails are plus-aliases of COMMITTEE_EMAIL so one inbox receives every
+ * sign-in code. An existing user is never modified (so edited emails stay).
  * - settings/payment from SEED_UPI_ID and SEED_PAYEE_NAME (data, not app code)
  *
  * Placeholder users have no password and cannot sign in.
@@ -30,6 +33,12 @@ const teams = new Teams(client);
 
 /** Fee per person in INR, same for everyone. */
 const FEE_INR = 942.82;
+
+/** COMMITTEE_EMAIL with a plus-alias, e.g. name+poc-ranchi@domain. */
+function aliasEmail(label: string): string {
+  const [local, domain] = requireEnv("COMMITTEE_EMAIL").split("@");
+  return `${local}+${label}@${domain}`;
+}
 
 async function ensureUser(userId: string, name: string, email: string) {
   try {
@@ -73,12 +82,12 @@ async function main() {
     }
   }
 
-  await ensureUser("placeholder-admin", "Central Admin (placeholder)", "admin@example.com");
+  await ensureUser("placeholder-admin", "Central Admin (placeholder)", aliasEmail("admin"));
   await ensureMember(ADMINS_TEAM_ID, "placeholder-admin", ["owner"]);
 
   for (const c of COLLEGES) {
     const userId = `placeholder-poc-${c.slug}`;
-    await ensureUser(userId, `POC – ${c.name} (placeholder)`, `poc-${c.slug}@example.com`);
+    await ensureUser(userId, `POC – ${c.name} (placeholder)`, aliasEmail(`poc-${c.slug}`));
     await ensureMember(pocTeamId(c.slug), userId, ["poc"]);
   }
 
