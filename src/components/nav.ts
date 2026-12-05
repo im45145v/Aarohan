@@ -32,7 +32,6 @@ export function buildMainMenu(opts: { ready: boolean; role: ViewerRole; visibili
   if (!opts.ready) return [HOME];
   const items = [HOME, ...visiblePages(opts.role, opts.visibility)];
   if (opts.role !== "guest") items.push(DASHBOARD);
-  items.push({ href: "/register", label: "Register" });
   if (opts.role !== "guest") items.push({ href: "/dashboard#pass", label: "My pass" });
   return items;
 }
