@@ -18,6 +18,20 @@ export const publicConfig = {
     endpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT ?? "",
     projectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID ?? "",
   },
+  /** Per-person fee shown on public pages (INR). Payment flows read the authoritative amount from settings/payment. */
+  feeInr: Number(process.env.NEXT_PUBLIC_FEE_INR ?? "942.82"),
+  /**
+   * Dev-only switches, ignored in production builds: fixtures replaces Appwrite
+   * reads with sample data, mockAuth fakes sign-in so no email is ever sent.
+   */
+  dev: {
+    fixtures: process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_DEV_FIXTURES === "1",
+    mockAuth: process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_AUTH_MOCK === "1",
+    mockSignedInAs:
+      process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_AUTH_MOCK_SIGNED_IN_AS ?? "") : "",
+    /** e.g. "timeline=public,medals=staff" (unlisted pages are hidden). Replaces the Appwrite row in dev. */
+    visibility: process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_DEV_VISIBILITY ?? "") : "",
+  },
   razorpay: {
     /** Publishable key ID only. The secret never leaves Function env. */
     keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? "",
@@ -32,7 +46,7 @@ export interface ServerConfig {
   appwriteApiKey: string;
   /**
    * The single committee address. Used as the SMTP sender, the reply-to and
-   * the privacy contact for deletion requests. Switching mailboxes is a
+   * the privacy contact. Switching mailboxes is a
    * one-line env change.
    */
   committeeEmail: string;

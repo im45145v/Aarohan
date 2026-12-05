@@ -1,9 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
 import { Montserrat } from "next/font/google";
 import { publicConfig } from "@/config/env";
 import { FEST } from "@/data/fest";
-import { SiteHeader } from "@/components/SiteHeader";
+import { MobileHeader } from "@/components/MobileHeader";
+import { SiteNav } from "@/components/SiteNav";
+import { SiteFooter } from "@/components/SiteFooter";
+import { VisibilityProvider } from "@/lib/VisibilityProvider";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import "./globals.css";
 
@@ -32,25 +38,44 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#212629",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F0E8" },
+    { media: "(prefers-color-scheme: dark)", color: "#121517" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${anton.variable} ${montserrat.variable} h-full antialiased`}>
-      <body className="bg-charcoal text-paper flex min-h-full flex-col">
-        <a
-          href="#main"
-          className="bg-paper text-ink sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-        >
-          Skip to content
-        </a>
-        <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 md:pb-8">
-          {children}
-        </main>
-        <BottomTabBar />
+    // suppressHydrationWarning: the inline script below may set data-theme before React hydrates.
+    <html
+      lang="en-IN"
+      className={`${anton.variable} ${montserrat.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <AuthProvider>
+          <VisibilityProvider>
+            <a
+              href="#main"
+              className="bg-fg text-bg sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              Skip to content
+            </a>
+            <Suspense fallback={null}>
+              <MobileHeader />
+              <SiteNav />
+            </Suspense>
+            {children}
+            <SiteFooter />
+            <Suspense fallback={null}>
+              <BottomTabBar />
+            </Suspense>
+          </VisibilityProvider>
+        </AuthProvider>
       </body>
     </html>
   );

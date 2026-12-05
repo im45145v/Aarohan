@@ -2,38 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TABS } from "./nav";
+import { useNavState } from "@/lib/VisibilityProvider";
+import { NavIcon } from "./NavIcon";
+import { HiddenBadge } from "./VisibilityIcons";
+import { activeHref, buildTabs } from "./nav";
 
-/** Mobile bottom tab bar. Hidden from md up, where the header nav takes over. */
+/**
+ * Mobile floating glass tab bar: 21px icon with the label underneath. The
+ * active tab is a gold pill with an ink icon, in both themes. Tabs the viewer
+ * can't see are removed and the rest share the width. Admins see every tab,
+ * with a small eye badge on pages others can't fully see. Hidden from 1024px
+ * up (the nav takes over) and on /register, where the action bar replaces it.
+ */
 export function BottomTabBar() {
   const pathname = usePathname();
+  const nav = useNavState();
+  if (pathname.startsWith("/register")) return null;
+  const tabs = buildTabs(nav);
+  const active = activeHref(pathname, tabs);
   return (
     <nav
       aria-label="Primary"
-      className="border-line-dark bg-charcoal-2 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="tab-bar glass"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
-      <ul className="grid grid-cols-5">
-        {TABS.map((t) => {
-          const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
-          return (
-            <li key={t.href}>
-              <Link
-                href={t.href}
-                aria-current={active ? "page" : undefined}
-                className={`text-caption flex h-14 flex-col items-center justify-center font-bold ${
-                  active ? "text-paper" : "text-text-3"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`mb-1 h-1 w-6 rounded-full ${active ? "bg-paper" : "bg-transparent"}`}
-                />
-                {t.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {tabs.map((t) => {
+        const on = t.href === active;
+        const level = nav.levelOf(t.href);
+        const gated = level !== null && level !== "public";
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            prefetch={gated ? false : undefined}
+            aria-current={on ? "page" : undefined}
+          >
+            <span className="pill">
+              <NavIcon route={t.href} size={22} />
+              {nav.role === "admin" && gated ? (
+                <span className="absolute -top-1 right-0 rounded-full shadow-[0_0_0_2px_var(--glass-strong)]">
+                  <HiddenBadge size={15} />
+                </span>
+              ) : null}
+            </span>
+            {t.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

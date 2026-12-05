@@ -4,8 +4,9 @@
  * "columns", documents "rows" and documentSecurity "rowSecurity"; this file
  * uses the new names.
  *
- * Privacy (DPDP Act): no phone numbers or emails are stored in these tables.
- * Contact details live only on the Appwrite user account. `gender` is private.
+ * Privacy (DPDP Act): registrations hold the participant's roll no, phone and email.
+ * Only that participant, their college's POC team and admins can read the row
+ * (row permissions). `gender` is private. No other table stores contact details.
  * Payments store Razorpay order/payment IDs only, never card or bank data.
  */
 import { Permission, Role } from "node-appwrite";
@@ -47,6 +48,13 @@ export interface TableDef {
   name: string;
   /** Table-level permissions. Row permissions are added per row when rowSecurity is on. */
   permissions: string[];
+  /**
+   * True when page visibility owns this table's read permissions. Setup sets
+   * `permissions` only when the table is first created (admins only) and never
+   * changes them afterwards; the set-visibility Function and
+   * `npm run appwrite:visibility` do.
+   */
+  visibilityManaged?: boolean;
   rowSecurity: boolean;
   columns: ColumnDef[];
   indexes: IndexDef[];
@@ -56,6 +64,20 @@ export interface TableDef {
 
 const admins = Role.team(ADMINS_TEAM_ID);
 const adminWrite = [Permission.create(admins), Permission.update(admins), Permission.delete(admins)];
+
+/**
+ * Columns that were dropped from the schema. Setup removes them only while the
+ * table has no rows, so it can never destroy submitted data.
+ */
+export const RETIRED_COLUMNS: Record<string, string[]> = {
+  [TABLES.registrations]: [
+    "consentProcessing",
+    "consentPublish",
+    "consentMarketing",
+    "consentAt",
+    "consentVersion",
+  ],
+};
 
 export const SCHEMA: TableDef[] = [
   {
@@ -85,6 +107,12 @@ export const SCHEMA: TableDef[] = [
     columns: [
       { type: "varchar", key: "userId", size: 64, required: true },
       { type: "varchar", key: "collegeId", size: 64, required: true },
+      { type: "varchar", key: "rollNo", size: 32, required: true },
+      { type: "varchar", key: "phone", size: 16, required: true },
+      // The account email at registration time. Read-only in the form.
+      { type: "varchar", key: "email", size: 254, required: true },
+      // PRIVATE: category placement only. Never public, never on the medal table.
+      { type: "enum", key: "gender", elements: GENDERS, required: true },
       { type: "enum", key: "sports", elements: SPORT_EVENT_IDS, array: true },
       { type: "enum", key: "status", elements: REGISTRATION_STATUS, default: "pending" },
       { type: "varchar", key: "approvedBy", size: 64 },
@@ -92,29 +120,23 @@ export const SCHEMA: TableDef[] = [
       { type: "boolean", key: "overrideLateEntry", default: false },
       { type: "boolean", key: "overrideFeeWaived", default: false },
       { type: "varchar", key: "overrideNote", size: 256 },
-      // PRIVATE: category placement only. Never public, never on the medal table.
-      { type: "enum", key: "gender", elements: GENDERS, required: true },
-      // Consent: separate, unticked by default. Processing is required to register.
-      { type: "boolean", key: "consentProcessing", required: true },
-      { type: "boolean", key: "consentPublish", default: false },
-      { type: "boolean", key: "consentMarketing", default: false },
-      // Set on submit from CONSENT_VERSION and the server timestamp.
-      { type: "datetime", key: "consentAt" },
-      { type: "varchar", key: "consentVersion", size: 32 },
       { type: "datetime", key: "createdAt", required: true },
-      // Teams are on hold. Reserved so a future `teams` table can link rows.
+      // Teams are on hold. Reserved so a future `teams` table can link rows. Nullable.
       { type: "varchar", key: "teamId", size: 64 },
     ],
     indexes: [
       { key: "user_unique", type: "unique", columns: ["userId"] },
       { key: "college_status", type: "key", columns: ["collegeId", "status"] },
     ],
-    notes: "gender is PRIVATE (category placement only).",
+    notes:
+      "gender, phone and email are personal data: shown only to the participant, their college POCs and admins.",
   },
   {
     id: TABLES.events,
     name: "Events",
-    permissions: [Permission.read(Role.any()), ...adminWrite],
+    // Hidden by default (admins only). Page visibility widens read, see src/lib/visibility.ts.
+    permissions: [Permission.read(admins), ...adminWrite],
+    visibilityManaged: true,
     rowSecurity: false,
     columns: [
       { type: "enum", key: "sport", elements: SPORT_EVENT_IDS, required: true },
@@ -124,6 +146,13 @@ export const SCHEMA: TableDef[] = [
       { type: "varchar", key: "venueId", size: 64 },
       { type: "varchar", key: "title", size: 128 },
       { type: "enum", key: "status", elements: EVENT_STATUS, default: "scheduled" },
+      // Head-to-head fixtures only. Leave empty for heats, Chess boards, etc.
+      { type: "varchar", key: "homeCollegeId", size: 64 },
+      { type: "varchar", key: "awayCollegeId", size: 64 },
+      { type: "integer", key: "homeScore", min: 0 },
+      { type: "integer", key: "awayScore", min: 0 },
+      { type: "varchar", key: "round", size: 64 },
+      { type: "varchar", key: "progress", size: 64 },
     ],
     indexes: [
       { key: "day_start", type: "key", columns: ["day", "start"] },
@@ -133,7 +162,9 @@ export const SCHEMA: TableDef[] = [
   {
     id: TABLES.venues,
     name: "Venues",
-    permissions: [Permission.read(Role.any()), ...adminWrite],
+    // Hidden by default (admins only). Page visibility widens read, see src/lib/visibility.ts.
+    permissions: [Permission.read(admins), ...adminWrite],
+    visibilityManaged: true,
     rowSecurity: false,
     columns: [
       { type: "varchar", key: "name", size: 128, required: true },
@@ -143,14 +174,18 @@ export const SCHEMA: TableDef[] = [
       { type: "float", key: "mapX", min: 0, max: 100 },
       { type: "float", key: "mapY", min: 0, max: 100 },
       { type: "varchar", key: "slug", size: 64, required: true },
+      // Optional directions link (Google Maps etc.). Provided by the committee.
+      { type: "varchar", key: "mapsUrl", size: 512 },
     ],
     indexes: [{ key: "slug_unique", type: "unique", columns: ["slug"] }],
   },
   {
     id: TABLES.results,
     name: "Results",
-    // Rows are readable by anyone only once published (row permission added on publish).
+    // Collection read stays admins only. A published row also gets read for the
+    // roles the Medals page level allows (resultPermissions); unpublished rows never do.
     permissions: [Permission.read(admins), ...adminWrite],
+    visibilityManaged: true,
     rowSecurity: true,
     columns: [
       { type: "varchar", key: "eventId", size: 64, required: true },
@@ -210,15 +245,20 @@ export const SCHEMA: TableDef[] = [
   {
     id: TABLES.settings,
     name: "Settings",
-    // Signed-in users read the payment settings to see where to pay.
+    // Signed-in users read the payment settings to see where to pay. Row security is on so
+    // the `visibility` row can carry read(any) (it holds no data) while `payment` stays users-only.
     permissions: [Permission.read(Role.users()), Permission.update(admins)],
-    rowSecurity: false,
+    rowSecurity: true,
     columns: [
       { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "manual_upi" },
       { type: "varchar", key: "upiId", size: 128 },
       { type: "varchar", key: "payeeName", size: 128 },
       { type: "float", key: "amount", min: 0, default: 942.82 },
       { type: "boolean", key: "razorpayEnabled", default: false },
+      // Row `visibility`: who may see each page. hidden | staff | participants | public.
+      { type: "varchar", key: "venues", size: 16 },
+      { type: "varchar", key: "timeline", size: 16 },
+      { type: "varchar", key: "medals", size: 16 },
     ],
     indexes: [],
   },

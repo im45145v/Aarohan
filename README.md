@@ -23,17 +23,17 @@ Appwrite Cloud (sgp)
         set-college-logo, email-gateway-skeleton
 ```
 
-| Path                    | What                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/*`             | Routes: `/`, `/register`, `/schedule`, `/medals`, `/dashboard`, `/venues`, `/admin`, `/poc`, plus `manifest.ts`, `loading.tsx`, icons |
-| `src/styles/tokens.css` | Ludo's design tokens v0.2, copied verbatim. Replace the file to update                                                                |
-| `src/config/env.ts`     | The one config module. Every URL, ID and address comes from env                                                                       |
-| `src/data/`             | Fest facts, the sports list (single source of sport IDs), colleges                                                                    |
-| `src/lib/appwrite/`     | Resource IDs, browser client, row-permission helpers                                                                                  |
-| `scripts/`              | `appwrite-setup.ts`, `seed-placeholders.ts`, `appwrite-verify.ts` (run by hand only)                                                  |
-| `functions/`            | Appwrite Function stubs and the `payment_events` log helper                                                                           |
-| `docs/brand/`           | Brand guideline slides (colour, typography)                                                                                           |
-| `public/brand/`         | Wordmarks (`-dark` for charcoal grounds, `-light` for paper) and favicon                                                              |
+| Path                    | What                                                                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/*`             | Routes: `/` (Home), plus everything else under `(site)/`: `/register`, `/schedule`, `/medals`, `/dashboard`, `/venues`, `/admin`, `/poc`, plus `manifest.ts`, `loading.tsx`, icons |
+| `src/styles/tokens.css` | Ludo's design tokens v0.3 (light and dark themes, glass, slash mark), copied verbatim. Replace the file to update                                                                  |
+| `src/config/env.ts`     | The one config module. Every URL, ID and address comes from env                                                                                                                    |
+| `src/data/`             | Fest facts, the sports list (single source of sport IDs), colleges                                                                                                                 |
+| `src/lib/appwrite/`     | Resource IDs, browser client, row-permission helpers                                                                                                                               |
+| `scripts/`              | `appwrite-setup.ts`, `seed-placeholders.ts`, `appwrite-verify.ts` (run by hand only)                                                                                               |
+| `functions/`            | Appwrite Function stubs and the `payment_events` log helper                                                                                                                        |
+| `docs/brand/`           | Brand guideline slides (colour, typography)                                                                                                                                        |
+| `public/brand/`         | Wordmarks (`-dark` for charcoal grounds, `-light` for paper) and favicon                                                                                                           |
 
 Appwrite 1.8+ renamed collections → tables, attributes → columns, documents →
 rows, documentSecurity → rowSecurity. The code uses the new names.
@@ -42,19 +42,19 @@ rows, documentSecurity → rowSecurity. The code uses the new names.
 
 Copy `.env.example` to `.env.local`. Never commit real keys.
 
-| Variable                                                            | Where                    | Purpose                                                                                                                                                  |
-| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                                      |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                                       |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                                   |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                              |
-| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy/deletion contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
-| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                                       |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                              |
-| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                                  |
+| Variable                                                            | Where                    | Purpose                                                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                             |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                              |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                          |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                     |
+| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                              |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                     |
+| `NEXT_PUBLIC_FEE_INR`                                               | Netlify, local           | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
+| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                         |
 
-`COMMITTEE_EMAIL` is read at build time for the static privacy notice, so
-redeploy after changing it.
+`COMMITTEE_EMAIL` is the committee's single address (SMTP sender, reply-to).
 
 ## Develop
 
@@ -65,7 +65,70 @@ npm run lint         # ESLint, zero warnings
 npm run typecheck    # next typegen + tsc
 npm run build
 npm run format       # Prettier
+npm test             # unit tests (tsx --test)
 ```
+
+## Screens, sign-in and dev flags
+
+Mobile-first screens follow Ludo's mocks (`screens.html`) with tokens from
+`src/styles/tokens.css`: Home, Register, Schedule (live timeline), Medals,
+Venues (`/venues/[slug]` deep links), Dashboard, and a 5-tab bar plus a desktop
+side menu. Every menu item gets an icon from one file, `src/components/NavIcon.tsx`
+(lucide-react, 2px stroke, `currentColor`).
+
+- Public pages fetch through the Appwrite web SDK with no session. Medals read
+  only `published` results.
+- Sign-in is passwordless: email OTP (`createEmailToken` + `createSession`) or a
+  magic link whose callback is `${NEXT_PUBLIC_SITE_URL}/auth/callback`.
+- `/dashboard` redirects to `/sign-in` without a session (client-side gate;
+  Appwrite row permissions are the real protection).
+- Registration is created by the `create-registration` Function (functions/),
+  because a browser cannot grant POC-team permissions. It must be deployed
+  with Function ID `create-registration` and execute access `users`.
+- The Appwrite project needs each site hostname (localhost, the Netlify domain)
+  added as a **Web platform**, or browsers block the SDK calls.
+
+Dev-only flags (ignored when `NODE_ENV=production`): `NEXT_PUBLIC_DEV_FIXTURES=1`
+shows sample events/venues/results; `NEXT_PUBLIC_AUTH_MOCK=1` fakes sign-in
+(code `123456`, no emails sent); `NEXT_PUBLIC_AUTH_MOCK_SIGNED_IN_AS=admin@example.com`
+starts signed in (`admin@` sees staff menu, `pending@` shows a pending registration).
+
+`npm test` runs the registration-validation and medal-ranking unit tests.
+
+## Look and feel (v0.3)
+
+Ludo's v0.3 redesign: glass over photography, light and dark themes, slanted Anton headings.
+
+- **Themes:** tokens in `src/styles/tokens.css` (Ludo's file, copied verbatim) define semantic variables (`--bg`, `--fg`, `--glass`...). With nothing stored the site follows `prefers-color-scheme`. The sun/moon toggle (mobile header) and the light/system/dark toggle (desktop nav) set `data-theme` on `<html>` and keep the choice in `localStorage` (`aarohan-theme`). An inline script in `<head>` (`THEME_INIT_SCRIPT` in `src/lib/theme.ts`) applies it before first paint, so there is no flash.
+- **Glass:** the `.glass` class (22px backdrop blur) is on the nav, stat strip, tab bar, form card, footer and live cards. It falls back to a solid panel under `@supports not (backdrop-filter)` and `prefers-reduced-transparency`.
+- **Colour in code:** use the theme-aware utilities (`bg-bg`, `bg-bg-2`, `text-fg`, `text-fg-2`, `text-fg-3`, `border-line`, `text-link`) or the CSS variables. Never hard-code a hex. The five ribbon colours appear only in the slash mark beside the wordmark (`src/components/Wordmark.tsx`); there are no ribbon bars anywhere. Gold is a fill (Register button, active tab pill, medal chips) or display text on dark photos, never text on paper.
+- **Slanted headings:** `.it` applies `transform: skewX(-8deg)`. Anton has no italic and `font-style: italic` is never used. Anton stays uppercase at 20px or more; Montserrat is 400 and 700 only.
+- **Layout:** under 1024px there is a header (wordmark, theme flip, menu sheet) and a floating glass tab bar with a gold active pill. From 1024px up there is a glass nav (links, theme toggle, account menu, Register) and a glass footer. Home owns its full-bleed hero; every other screen sits in the `(site)` route group, which supplies the page frame (`.page`).
+- **Component CSS:** `src/styles/aarohan.css`, ported from Ludo's `mobile.html` and `desktop.html`.
+- **Photos:** all placeholders, listed in `docs/PLACEHOLDER-PHOTOS.md`.
+- **Sample content:** Schedule and Medals show a "Sample" tag while dev fixtures stand in for real data, and Home's "Three days" preview is labelled "Sample fixtures".
+
+## Page visibility
+
+Admins decide who can see **Schedule**, **Medals** and **Venues**. Each page has one level:
+
+| Level        | Who can open it                    |
+| ------------ | ---------------------------------- |
+| Hidden       | admins only (default)              |
+| Staff        | admins and any `poc-*` team member |
+| Participants | any signed-in user                 |
+| Public       | everyone                           |
+
+A page the viewer can't see doesn't exist for them. It is missing from the tab bar, side menu, Home, Dashboard and sign-in links, and its URL (and subroutes) return the site's normal 404 with a real 404 status. Hidden routes are not prefetched, are left out of `sitemap.xml`, and any page that isn't public is `noindex`.
+
+- **One rule set:** `src/lib/visibility.ts` (`canView` and friends) drives every menu, link, bar and the proxy. `tests/visibility.test.ts` covers the matrix.
+- **404 gating:** `src/proxy.ts` rewrites gated URLs to a nonexistent path for viewers who can't see them. The viewer role comes from an httpOnly cookie (`aarohan_jwt`) that the browser keeps in sync through `/api/session`; the proxy verifies it against Appwrite and fails closed.
+- **Admin settings:** `/admin/settings` has one card per page and a single "Save visibility" button. Switching to Public asks for confirmation first.
+- **Server-side enforcement:** the `set-visibility` Function (admin only) writes the `settings/visibility` row and syncs table and row permissions for events, venues and results. The `visibility` row itself is readable by everyone (the levels are not secret).
+- **Seeding:** `npm run appwrite:visibility` seeds the row as all hidden if missing (never overwrites) and re-applies permissions from the stored levels.
+- **Deploying:** deploy `functions/set-visibility` like the other Functions (see `functions/README.md`). Until it is deployed, Save visibility only works in mock mode.
+- **Caveat:** `npm run appwrite:setup` skips permissions on visibility-managed tables. If you run it from a branch that predates this feature it resets them, so run `npm run appwrite:visibility` afterwards.
+- **Dev:** `NEXT_PUBLIC_DEV_VISIBILITY` (for example `timeline=public,medals=staff`) sets levels with fixtures on; unset means all public. Ignored in production.
 
 ## Appwrite setup and seed
 
@@ -100,13 +163,11 @@ then remove the placeholder member and user.
 
 ## Privacy rules (DPDP Act)
 
-- No phone numbers or emails on any public page. Contact details live only on
-  the Appwrite user account, never in public tables.
+- No phone numbers or emails on any public page. A registration row holds the
+  participant's roll no, phone and email; only that participant, their college's
+  POC team and admins can read it (row permissions).
 - `registrations.gender` is **private**: used only to place a participant in a
   men's or women's category. Never shown publicly or on the medal table.
-- Consent is three separate, unticked boxes: processing (required), publishing
-  name/photos (optional), marketing (optional, off by default).
-- Consent choices are recorded with `consentAt` and `consentVersion` at submit.
 - POC access is enforced by Appwrite row permissions (`rowSecurity` on), not
   only by UI filtering: each registration row is readable by its participant
   and by its college's `poc-<slug>` team only (plus `admins`). POCs have read,
@@ -115,10 +176,18 @@ then remove the placeholder member and user.
 - Results become public only when published (row gets `read("any")`).
 - Keys only in Function env. The browser gets only the public endpoint,
   project ID and Razorpay key ID.
-- No participant photos yet: photography slots are neutral placeholders. Only
-  participants who ticked `consentPublish` may appear later.
+- No participant photos yet.
 
 ## Registration and teams
+
+The form has exactly: Name, Roll no, Phone number, Mail ID (the signed-in email,
+read-only), College, Gender (Male / Female) and Participating in. Men see the
+men's events plus the open ones; women see the women's events plus the open
+ones (`gender` on each entry in `src/data/sports.ts`: men | women | open).
+Changing gender unticks events that no longer fit. The `create-registration`
+Function re-validates everything: required fields, phone format, a non-empty
+sports list, every sport allowed for the gender, an email matching the session
+user, and a valid college.
 
 Everyone registers **individually** for every event, including the Team
 sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no
@@ -131,9 +200,9 @@ five IIMs appear in the registration dropdown.
 
 ## Brand
 
-Dark first: Arena Charcoal is the background of every page. Anton for display
+Light and dark themes (see "Look and feel" above). Anton for display
 (uppercase, never under 20px, never paragraphs), Montserrat 400/700 for text.
-Trophy Gold is an accent for prizes and winners only and is never text on
-Paper. The five ribbon colours are used only together, as streaks. Medal
-colours are fills with Ink text. Guidelines: `docs/brand/`. Anton is
-self-hosted under the SIL Open Font License (`src/fonts/OFL.txt`).
+Trophy Gold is a fill, or display text on dark photos, and is never text on
+Paper. The five ribbon colours appear only in the slash mark beside the
+wordmark. Medal colours are fills with Ink text. Guidelines: `docs/brand/`.
+Anton is self-hosted under the SIL Open Font License (`src/fonts/OFL.txt`).
