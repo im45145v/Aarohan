@@ -27,7 +27,7 @@ export function VisibilitySettings() {
   const [message, setMessage] = useState("");
   const confirmRef = useRef<HTMLDialogElement>(null);
 
-  if (!nav.ready) return <p className="text-text-2 text-body">Loading…</p>;
+  if (!nav.ready) return <p className="text-fg-2 text-body">Loading…</p>;
 
   const saved = nav.visibility;
   const current = (k: PageKey): VisibilityLevel => draft[k] ?? saved[k];
@@ -69,7 +69,7 @@ export function VisibilitySettings() {
 
   return (
     <div className="pb-28">
-      <p className="text-text-2 text-body mb-4">
+      <p className="text-fg-2 text-body mb-4">
         Choose who can open each page. Below that level the page doesn&apos;t exist: no menu item, no links,
         and its URL is a 404.
       </p>
@@ -78,27 +78,23 @@ export function VisibilitySettings() {
         {GATED_PAGES.map((p) => {
           const level = current(p.key);
           return (
-            <section
-              key={p.key}
-              className="bg-charcoal-2 border-line-dark rounded-2 border p-4"
-              aria-label={p.label}
-            >
+            <section key={p.key} className="bg-bg-2 border-line rounded-2 border p-4" aria-label={p.label}>
               <div className="flex items-center gap-2.5">
                 <NavIcon route={p.href} size={20} />
                 <p className="text-body font-bold">{p.label}</p>
-                <span className="text-text-3 text-caption ml-auto">{p.href}</span>
+                <span className="text-fg-3 text-caption ml-auto">{p.href}</span>
               </div>
               <div
                 role="radiogroup"
                 aria-label={`Who can see ${p.label}`}
-                className="border-text-3 rounded-1 mt-3 grid grid-cols-4 overflow-hidden border"
+                className="border-fg-3 rounded-1 mt-3 grid grid-cols-4 overflow-hidden border"
               >
                 {VISIBILITY_LEVELS.map((l, i) => (
                   <label
                     key={l}
-                    className={`text-caption flex cursor-pointer flex-col items-center gap-1 px-1 pt-2 pb-1.5 font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus)] ${
-                      i > 0 ? "border-text-3 border-l" : ""
-                    } ${level === l ? "bg-paper text-ink" : "text-text-2"}`}
+                    className={`text-caption flex cursor-pointer flex-col items-center gap-1 px-1 pt-2 pb-1.5 font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-[var(--fg)] ${
+                      i > 0 ? "border-fg-3 border-l" : ""
+                    } ${level === l ? "bg-fg text-bg" : "text-fg-2"}`}
                   >
                     <input
                       type="radio"
@@ -113,7 +109,7 @@ export function VisibilitySettings() {
                   </label>
                 ))}
               </div>
-              <p className="text-text-2 text-caption mt-2.5 leading-[1.5]">{LEVEL_REACH[level]}</p>
+              <p className="text-fg-2 text-caption mt-2.5 leading-[1.5]">{LEVEL_REACH[level]}</p>
             </section>
           );
         })}
@@ -125,9 +121,9 @@ export function VisibilitySettings() {
         </p>
       ) : null}
 
-      <div className="border-line-dark bg-charcoal fixed inset-x-0 bottom-[72px] z-30 border-t px-5 pt-3 pb-3 md:bottom-0 md:left-[248px] md:pb-5">
-        <div className="mx-auto max-w-3xl md:px-3">
-          <p className="text-text-3 text-caption mb-2.5">
+      <div className="glass fixed inset-x-3 bottom-[100px] z-30 rounded-[20px] px-4 py-3 lg:inset-x-auto lg:bottom-5 lg:left-1/2 lg:w-[640px] lg:-translate-x-1/2">
+        <div>
+          <p className="text-fg-3 text-caption mb-2.5">
             {changes.length === 0
               ? "No unsaved changes"
               : `${changes.length} unsaved ${changes.length === 1 ? "change" : "changes"} · ${changes
@@ -138,7 +134,7 @@ export function VisibilitySettings() {
             type="button"
             onClick={onSave}
             disabled={busy || changes.length === 0}
-            className="btn-primary h-[50px] w-full disabled:opacity-60"
+            className="btn btn-primary w-full"
           >
             {busy ? "Saving…" : "Save visibility"}
           </button>
@@ -148,21 +144,21 @@ export function VisibilitySettings() {
       <dialog
         ref={confirmRef}
         aria-labelledby="confirm-title"
-        className="bg-charcoal-2 text-paper border-line-dark rounded-2 m-auto w-[min(92vw,380px)] border p-5 backdrop:bg-black/60"
+        className="bg-bg-2 text-fg border-line rounded-2 m-auto w-[min(92vw,380px)] border p-5 backdrop:bg-black/60"
       >
         <p id="confirm-title" className="text-body mb-1 font-bold">
           {confirmTitle}
         </p>
-        <p className="text-text-2 text-body mb-4">Everyone will see {names.length === 1 ? "it" : "them"}.</p>
+        <p className="text-fg-2 text-body mb-4">Everyone will see {names.length === 1 ? "it" : "them"}.</p>
         <div className="flex gap-2.5">
           <button
             type="button"
             onClick={() => confirmRef.current?.close()}
-            className="border-text-3 rounded-1 text-body h-11 flex-1 border font-bold"
+            className="btn btn-ghost h-11 flex-1"
           >
             Cancel
           </button>
-          <button type="button" onClick={() => void commit()} className="btn-primary h-11 flex-1">
+          <button type="button" onClick={() => void commit()} className="btn btn-primary h-11 flex-1">
             Make public
           </button>
         </div>

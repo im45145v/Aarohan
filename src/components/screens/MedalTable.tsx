@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
+import { publicConfig } from "@/config/env";
 import { collegeBySlug } from "@/data/colleges";
+import { PHOTO_TEAM } from "@/data/placeholders";
 import { sportShortLabel } from "@/data/sports";
 import { fetchColleges, fetchEvents, fetchPublishedResults } from "@/lib/appwrite/data";
 import type { CollegeRow, ResultRow } from "@/lib/appwrite/types";
@@ -9,7 +12,7 @@ import { updatedParts } from "@/lib/format";
 import { computeStandings } from "@/lib/medals";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useResource } from "@/lib/useResource";
-import { RibbonLoader } from "@/components/Ribbon";
+import { SlashLoader } from "@/components/Wordmark";
 import { CollegeBadge, EmptyState, MedalChip, MedalKey } from "@/components/ui";
 
 const REFRESH_MS = 30_000;
@@ -22,12 +25,26 @@ export function MedalTable() {
   // Results by event name the events, so they need the Schedule page to be visible.
   const canSchedule = useNavState().canSee("/schedule");
 
-  if (results.loading) return <RibbonLoader label="Loading medals" />;
+  if (results.loading) {
+    return (
+      <>
+        <MedalHero />
+        <div className="pt-6">
+          <SlashLoader label="Loading medals" />
+        </div>
+      </>
+    );
+  }
   if (results.error) {
     return (
-      <EmptyState title="Medals can't load right now.">
-        Check your connection and try again in a moment.
-      </EmptyState>
+      <>
+        <MedalHero />
+        <div className="pt-6">
+          <EmptyState title="Medals can't load right now.">
+            Check your connection and try again in a moment.
+          </EmptyState>
+        </div>
+      </>
     );
   }
 
@@ -43,54 +60,48 @@ export function MedalTable() {
 
   return (
     <div>
-      <p className="text-text-3 text-caption mb-3.5">
-        Ranked by golds, then silvers, then bronzes.
-        {up ? (
-          <>
-            {" "}
-            Updated {up.day}
-            <sup>{up.suffix}</sup> {up.month}, {up.time}.
-          </>
-        ) : null}
-      </p>
-
-      {leader ? (
-        <section
-          aria-label="Leading college"
-          className="bg-charcoal-2 border-line-dark rounded-2 relative mb-3 overflow-hidden border p-4"
-        >
-          <div className="flex items-center gap-2">
-            <span className="bg-medal-gold text-ink text-caption rounded-1 grid h-[22px] w-[22px] place-items-center font-bold">
-              1
-            </span>
-            <span className="date-lockup text-caption text-paper">Leading</span>
-          </div>
-          <div className="mt-2.5 flex items-center gap-3">
-            <CollegeBadge slug={leader.slug} logoFileId={logoOf(leader.slug)} size={48} />
-            <div>
-              <p className="font-display text-title uppercase">{leader.name}</p>
-              <p className="text-text-3 text-caption">
-                {leader.total} {leader.total === 1 ? "medal" : "medals"}
-              </p>
+      <MedalHero>
+        {leader ? (
+          <section aria-label="Leading college" className="leader glass">
+            <p className="lbl text-fg-2" style={{ fontSize: 10 }}>
+              Leading
+            </p>
+            <div className="mt-2.5 flex items-center gap-3">
+              <CollegeBadge slug={leader.slug} logoFileId={logoOf(leader.slug)} size={46} />
+              <div className="min-w-0">
+                <p className="d" style={{ fontSize: 30, lineHeight: 1.05 }}>
+                  {leader.name}
+                </p>
+                <p className="text-fg-2 text-caption">
+                  {leader.total} {leader.total === 1 ? "medal" : "medals"}
+                </p>
+              </div>
+              <div className="ml-auto flex gap-1.5">
+                <MedalChip medal="gold">{leader.gold}</MedalChip>
+                <MedalChip medal="silver">{leader.silver}</MedalChip>
+                <MedalChip medal="bronze">{leader.bronze}</MedalChip>
+              </div>
             </div>
-          </div>
-        </section>
-      ) : (
-        <div className="mb-3">
+          </section>
+        ) : null}
+      </MedalHero>
+
+      {leader ? null : (
+        <div className="mt-5 mb-3">
           <EmptyState title="No results published yet.">
             Medals appear here as soon as the committee publishes the first result.
           </EmptyState>
         </div>
       )}
 
-      <table className="w-full border-collapse text-left">
+      <table className="mt-3.5 w-full border-collapse text-left">
         <caption className="sr-only">Medals by college</caption>
         <thead>
-          <tr className="border-text-3 border-b">
+          <tr className="border-line border-b">
             <th scope="col" className="w-[32px] py-1.5">
               <span className="sr-only">Rank</span>
             </th>
-            <th scope="col" className="text-text-3 text-caption py-1.5 font-normal">
+            <th scope="col" className="text-fg-3 text-caption py-1.5 font-normal">
               College
             </th>
             <th scope="col" className="px-[2px] py-1.5 text-center">
@@ -102,17 +113,15 @@ export function MedalTable() {
             <th scope="col" className="px-[2px] py-1.5 text-center">
               <MedalKey medal="bronze" label="B" />
             </th>
-            <th scope="col" className="text-text-3 text-caption py-1.5 pl-2 text-right font-normal">
+            <th scope="col" className="text-fg-3 text-caption py-1.5 pl-2 text-right font-normal">
               Total
             </th>
           </tr>
         </thead>
         <tbody>
           {standings.map((r) => (
-            <tr key={r.slug} className="border-line-dark border-b">
-              <td className={`font-display text-title py-3 ${r.rank === 1 ? "text-gold" : "text-text-3"}`}>
-                {r.rank ?? "–"}
-              </td>
+            <tr key={r.slug} className="border-line border-b">
+              <td className={`font-display text-title text-fg-3 py-3`}>{r.rank ?? "–"}</td>
               <th scope="row" className="py-3 text-left font-bold">
                 <span className="text-body flex items-center gap-2">
                   <CollegeBadge slug={r.slug} logoFileId={logoOf(r.slug)} size={28} />
@@ -134,13 +143,23 @@ export function MedalTable() {
         </tbody>
       </table>
 
+      <p className="text-fg-2 text-caption mt-3">
+        Ranked by golds, then silvers, then bronzes.
+        {up ? (
+          <>
+            {" "}
+            Updated {up.day} {up.month}, {up.time}.
+          </>
+        ) : null}
+      </p>
+
       {canSchedule ? (
         <>
           <button
             type="button"
             aria-expanded={showByEvent}
             onClick={() => setShowByEvent((v) => !v)}
-            className="border-text-3 text-body rounded-1 mt-4 flex h-11 w-full items-center justify-center border font-bold"
+            className="btn btn-ghost mt-4 w-full items-center justify-center border font-bold"
           >
             {showByEvent ? "Hide results by event" : "See results by event"}
           </button>
@@ -151,10 +170,35 @@ export function MedalTable() {
   );
 }
 
+/** Photo header with the page title. Photo is a placeholder; the Sample tag shows while fixtures stand in for results. */
+function MedalHero({ children }: { children?: React.ReactNode }) {
+  return (
+    <header className="medal-hero on-photo" style={children ? undefined : { height: 190 }}>
+      {/* PLACEHOLDER PHOTO: replace with real fest photo */}
+      <Image src={PHOTO_TEAM.src} alt="" fill sizes="(min-width: 1024px) 980px, 100vw" />
+      <div className="scr" />
+      <div className="mh-title relative z-[2] flex items-start justify-between">
+        <h1 className="d it" style={{ fontSize: 40, lineHeight: 1 }}>
+          Medal table
+        </h1>
+        {publicConfig.dev.fixtures ? (
+          <span
+            className="tag"
+            style={{ color: "var(--on-photo-muted)", borderColor: "rgba(242,240,232,.3)" }}
+          >
+            Sample
+          </span>
+        ) : null}
+      </div>
+      {children}
+    </header>
+  );
+}
+
 function ResultsByEvent({ rows }: { rows: ResultRow[] }) {
   const events = useResource(fetchEvents);
   if (rows.length === 0) {
-    return <p className="text-text-2 text-body mt-3">No event results yet.</p>;
+    return <p className="text-fg-2 text-body mt-3">No event results yet.</p>;
   }
   const byEvent = new Map<string, ResultRow[]>();
   for (const r of rows) byEvent.set(r.eventId, [...(byEvent.get(r.eventId) ?? []), r]);
@@ -165,7 +209,7 @@ function ResultsByEvent({ rows }: { rows: ResultRow[] }) {
         const ev = events.data?.find((e) => e.$id === eventId);
         const title = ev ? sportShortLabel(ev.sport) + (ev.round ? ` · ${ev.round}` : "") : "Event";
         return (
-          <li key={eventId} className="bg-charcoal-2 border-line-dark rounded-2 border p-3">
+          <li key={eventId} className="bg-bg-2 border-line rounded-2 border p-3">
             <p className="date-lockup text-caption">{title}</p>
             <ul className="text-body mt-2 space-y-1">
               {list

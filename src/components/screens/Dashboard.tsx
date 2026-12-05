@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback } from "react";
 import { collegeBySlug } from "@/data/colleges";
@@ -18,7 +17,7 @@ import { formatInr, timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
-import { RibbonLoader } from "@/components/Ribbon";
+import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { QrCode } from "./QrCode";
 
@@ -58,7 +57,7 @@ export function Dashboard() {
   );
   const starred = useStarred();
 
-  if (reg.loading) return <RibbonLoader />;
+  if (reg.loading) return <SlashLoader />;
   if (reg.error) {
     return (
       <EmptyState title="Your registration can't load right now.">
@@ -70,7 +69,7 @@ export function Dashboard() {
     return (
       <EmptyState title="You haven't registered yet.">
         Pick your sports and your pass appears here.{" "}
-        <Link href="/register" className="text-paper font-bold underline">
+        <Link href="/register" className="text-fg font-bold underline">
           Register now
         </Link>
       </EmptyState>
@@ -89,7 +88,11 @@ export function Dashboard() {
 
   return (
     <div>
-      <section id="pass" aria-label="Athlete pass" className="bg-paper text-ink rounded-2 overflow-hidden">
+      <section
+        id="pass"
+        aria-label="Athlete pass"
+        className="bg-paper text-ink rounded-2 border-line overflow-hidden border"
+      >
         <div className="flex items-start justify-between px-4 pt-4 pb-2.5">
           <div>
             <p className="date-lockup text-caption text-ink-2">Athlete pass</p>
@@ -98,7 +101,7 @@ export function Dashboard() {
               {college?.name ?? r.collegeId} · {passCode}
             </p>
           </div>
-          <Image src="/brand/aarohan-favicon.svg" alt="" width={34} height={34} />
+          <SlashMark />
         </div>
         <div className="grid place-items-center pt-1.5 pb-3.5">
           {r.status === "approved" ? (
@@ -114,7 +117,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <Kicker className="text-text-2 mt-[18px] mb-2.5">Your events</Kicker>
+      <Kicker className="text-fg-2 mt-[18px] mb-2.5">Your events</Kicker>
       <ul className="space-y-2">
         {r.sports.map((s) => (
           <Row key={s} label={sportShortLabel(s)}>
@@ -125,28 +128,23 @@ export function Dashboard() {
       </ul>
 
       {!paid && settings.data?.upiId ? (
-        <section
-          aria-label="How to pay"
-          className="bg-charcoal-2 border-line-dark rounded-2 mt-3 border p-3.5"
-        >
+        <section aria-label="How to pay" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
           <p className="text-body font-bold">Pay {formatInr(settings.data.amount)} by UPI</p>
-          <p className="text-text-2 text-body mt-1">
-            UPI ID <strong className="text-paper">{settings.data.upiId}</strong>
+          <p className="text-fg-2 text-body mt-1">
+            UPI ID <strong className="text-fg">{settings.data.upiId}</strong>
             {settings.data.payeeName ? <> · {settings.data.payeeName}</> : null}
           </p>
           {/* TODO: UTR submission (needs a Function; payments are not client-writable). */}
-          <p className="text-text-3 text-caption mt-1">
-            UTR submission opens soon. Keep your payment receipt.
-          </p>
+          <p className="text-fg-3 text-caption mt-1">UTR submission opens soon. Keep your payment receipt.</p>
         </section>
       ) : null}
 
       {canSchedule ? (
         <>
-          <Kicker className="text-text-2 mt-[18px] mb-2.5">Starred matches</Kicker>
+          <Kicker className="text-fg-2 mt-[18px] mb-2.5">Starred matches</Kicker>
           {starredEvents.length === 0 ? (
             <EmptyState title="No starred matches yet.">
-              Tap the diamond on a match in the{" "}
+              Tap the star on a match in the{" "}
               <Link href="/schedule" prefetch={false} className="underline">
                 schedule
               </Link>{" "}
@@ -157,7 +155,7 @@ export function Dashboard() {
               {starredEvents.map((e) => (
                 <li
                   key={e.$id}
-                  className="bg-charcoal-2 border-line-dark rounded-2 flex items-center gap-3.5 border p-3.5"
+                  className="bg-bg-2 border-line rounded-2 flex items-center gap-3.5 border p-3.5"
                 >
                   <p className="font-display text-[22px] leading-none">{timeIST(e.start)}</p>
                   <div className="min-w-0 flex-1">
@@ -165,7 +163,7 @@ export function Dashboard() {
                       {sportShortLabel(e.sport)}
                       {e.round ? ` · ${e.round}` : ""}
                     </p>
-                    <p className="text-text-3 text-caption">
+                    <p className="text-fg-3 text-caption">
                       {e.day} Dec{venueName(e.venueId) ? ` · ${venueName(e.venueId)}` : ""}
                     </p>
                   </div>
@@ -186,7 +184,7 @@ export function Dashboard() {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <li className="bg-charcoal-2 border-line-dark rounded-2 flex items-center justify-between border px-3.5 py-3">
+    <li className="bg-bg-2 border-line rounded-2 flex items-center justify-between border px-3.5 py-3">
       <span className="text-body font-bold">{label}</span>
       {children}
     </li>

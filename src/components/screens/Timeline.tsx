@@ -9,9 +9,8 @@ import type { EventRow } from "@/lib/appwrite/types";
 import { festDayToday } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { useStarred } from "@/lib/useStarred";
-import { LiveBadge } from "@/components/LiveBadge";
-import { RibbonLoader } from "@/components/Ribbon";
-import { Chip, EmptyState, Kicker } from "@/components/ui";
+import { SlashLoader } from "@/components/Wordmark";
+import { Chip, EmptyState } from "@/components/ui";
 import { MatchCard, UpNextCard } from "./MatchCard";
 
 type Filter = "all" | "starred" | "courts";
@@ -45,7 +44,7 @@ export function Timeline() {
   const [view, setView] = useState<View>(query.get("view") === "grid" ? "grid" : "list");
   const [showCompleted, setShowCompleted] = useState(query.get("completed") === "1");
 
-  if (events.loading) return <RibbonLoader label="Loading schedule" />;
+  if (events.loading) return <SlashLoader label="Loading schedule" />;
   if (events.error) {
     return (
       <EmptyState title="The schedule can't load right now.">
@@ -78,32 +77,22 @@ export function Timeline() {
       starred={starred.has(e.$id)}
       onToggleStar={() => starred.toggle(e.$id)}
       compact={view === "grid"}
+      live={e.status === "live"}
     />
   );
-  const listClass = view === "grid" ? "grid grid-cols-2 gap-2.5" : "space-y-2.5";
+  const listClass = view === "grid" ? "grid grid-cols-2 gap-2.5" : "";
 
   return (
     <div>
-      <div
-        role="tablist"
-        aria-label="Fest day"
-        className="border-text-3 rounded-1 flex overflow-hidden border"
-      >
+      <div role="tablist" aria-label="Fest day" className="days-tabs glass">
         {FEST.days.map((d) => (
-          <button
-            key={d}
-            role="tab"
-            aria-selected={day === d}
-            onClick={() => setPicked(d)}
-            className={`text-caption flex-1 py-2.5 text-center font-bold ${day === d ? "bg-paper text-ink" : "text-text-2"}`}
-          >
-            {d}
-            <sup>th</sup> Dec
+          <button key={d} role="tab" aria-selected={day === d} onClick={() => setPicked(d)}>
+            {dayLabel(d)}
           </button>
         ))}
       </div>
 
-      <div className="my-3.5 flex items-center justify-between gap-2">
+      <div className="my-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1.5">
           <Chip selected={filter === "all"} onClick={() => setFilter("all")}>
             All
@@ -115,7 +104,7 @@ export function Timeline() {
             Courts
           </Chip>
         </div>
-        <div className="text-text-2 text-caption flex items-center gap-1" role="group" aria-label="Layout">
+        <div className="text-fg-2 text-caption flex items-center gap-1" role="group" aria-label="Layout">
           <ViewButton active={view === "list"} label="List" onClick={() => setView("list")}>
             <LayoutList size={16} aria-hidden />
           </ViewButton>
@@ -126,9 +115,9 @@ export function Timeline() {
       </div>
 
       {venueParam ? (
-        <p className="text-text-2 text-caption mb-3">
+        <p className="text-fg-2 text-caption mb-3">
           Showing matches at{" "}
-          <strong className="text-paper">
+          <strong className="text-fg">
             {venueList.find((v) => v.slug === venueParam)?.name ?? venueParam}
           </strong>
           .{" "}
@@ -148,20 +137,15 @@ export function Timeline() {
         <>
           {live.length > 0 ? (
             <section aria-label="Live now" className="mb-5">
-              <div className="mb-2.5 flex items-center gap-2.5">
-                <LiveBadge label="Live now" />
-                <span className="text-text-3 text-caption">
-                  {live.length} {live.length === 1 ? "match" : "matches"}
-                </span>
-              </div>
+              <p className="lbl text-fg-3 mb-2.5">Live now · {live.length}</p>
               <div className={listClass}>{live.map(matchCard)}</div>
             </section>
           ) : null}
 
           {next.length > 0 ? (
             <section aria-label="Up next" className="mb-3">
-              <Kicker className="text-text-2 mb-2.5">Up next</Kicker>
-              <div className="space-y-2.5">
+              <p className="lbl text-fg-3 mb-2.5">Up next</p>
+              <div>
                 {next.map((e) => (
                   <UpNextCard
                     key={e.$id}
@@ -181,10 +165,11 @@ export function Timeline() {
                 type="button"
                 aria-expanded={showCompleted}
                 onClick={() => setShowCompleted((v) => !v)}
-                className="bg-charcoal-2 border-line-dark rounded-2 mb-2.5 flex w-full items-center justify-between border px-3.5 py-3"
+                className="next-row mb-2.5 w-full text-left"
+                style={{ gridTemplateColumns: "1fr auto" }}
               >
                 <span className="text-body font-bold">Completed · {done.length}</span>
-                <span className="text-text-3 text-caption">{showCompleted ? "Hide ▴" : "Show ▾"}</span>
+                <span className="text-fg-3 text-caption">{showCompleted ? "Hide ▴" : "Show ▾"}</span>
               </button>
               {showCompleted ? <div className={listClass}>{done.map(matchCard)}</div> : null}
             </section>
@@ -194,6 +179,9 @@ export function Timeline() {
     </div>
   );
 }
+
+const WEEKDAY: Record<number, string> = { 25: "Fri", 26: "Sat", 27: "Sun" };
+const dayLabel = (d: number) => `${WEEKDAY[d] ?? ""} ${d}`.trim();
 
 function emptyTitle(filter: Filter, day: number) {
   if (filter === "starred") return "No starred matches on this day.";
@@ -217,7 +205,7 @@ function ViewButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-1 flex h-9 items-center gap-1 px-2 font-bold ${active ? "text-paper" : "text-text-3"}`}
+      className={`rounded-1 flex h-9 items-center gap-1 px-2 font-bold ${active ? "text-fg" : "text-fg-3"}`}
     >
       {children}
       {label}

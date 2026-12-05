@@ -5,9 +5,11 @@ import { Montserrat } from "next/font/google";
 import { publicConfig } from "@/config/env";
 import { FEST } from "@/data/fest";
 import { MobileHeader } from "@/components/MobileHeader";
-import { SideMenu } from "@/components/SideMenu";
+import { SiteNav } from "@/components/SiteNav";
+import { SiteFooter } from "@/components/SiteFooter";
 import { VisibilityProvider } from "@/lib/VisibilityProvider";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import "./globals.css";
 
@@ -36,36 +38,39 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#212629",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F0E8" },
+    { media: "(prefers-color-scheme: dark)", color: "#121517" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${anton.variable} ${montserrat.variable} h-full antialiased`}>
-      <body className="bg-charcoal text-paper flex min-h-full flex-col">
+    // suppressHydrationWarning: the inline script below may set data-theme before React hydrates.
+    <html
+      lang="en-IN"
+      className={`${anton.variable} ${montserrat.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
         <AuthProvider>
           <VisibilityProvider>
             <a
               href="#main"
-              className="bg-paper text-ink sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+              className="bg-fg text-bg sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
             >
               Skip to content
             </a>
             <Suspense fallback={null}>
-              <SideMenu />
+              <MobileHeader />
+              <SiteNav />
             </Suspense>
-            <div className="flex min-h-full flex-1 flex-col md:pl-[248px]">
-              <Suspense fallback={null}>
-                <MobileHeader />
-              </Suspense>
-              <main
-                id="main"
-                className="mx-auto w-full max-w-3xl flex-1 px-5 pt-2 pb-28 md:px-8 md:pt-10 md:pb-12"
-              >
-                {children}
-              </main>
-            </div>
+            {children}
+            <SiteFooter />
             <Suspense fallback={null}>
               <BottomTabBar />
             </Suspense>
