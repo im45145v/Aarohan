@@ -17,9 +17,14 @@ export const BUCKETS = {
 } as const;
 
 export const SETTINGS_PAYMENT_ROW_ID = "payment";
+/** Row in `settings` holding the page-visibility levels. Readable by everyone; it holds no personal data. */
+export const SETTINGS_VISIBILITY_ROW_ID = "visibility";
 
 /** Appwrite Function that creates the signed-in user's registration row with the right permissions. */
 export const REGISTER_FUNCTION_ID = "create-registration";
+
+/** Admin-only Function that saves page visibility and syncs events/venues/results read permissions. */
+export const SET_VISIBILITY_FUNCTION_ID = "set-visibility";
 
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;

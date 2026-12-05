@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { VisibilityBar } from "@/components/VisibilityBar";
 import { PageTitle } from "@/components/PageTitle";
 import { RibbonLoader } from "@/components/Ribbon";
 import { VenueFinder } from "@/components/screens/VenueFinder";
@@ -11,6 +12,7 @@ export default function VenuePage({ params }: PageProps<"/venues/[slug]">) {
   return (
     <div>
       <PageTitle title="Venues" />
+      <VisibilityBar page="venues" />
       <Suspense fallback={<RibbonLoader label="Loading venues" />}>
         <SelectedVenue params={params} />
       </Suspense>

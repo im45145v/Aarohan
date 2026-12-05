@@ -12,10 +12,11 @@ import {
   fetchPaymentSettings,
   fetchVenues,
 } from "@/lib/appwrite/data";
-import type { PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
+import type { EventRow, PaymentRow, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr, timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
+import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
 import { RibbonLoader } from "@/components/Ribbon";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
@@ -45,8 +46,16 @@ export function Dashboard() {
     useCallback(() => (regId ? fetchMyPayment(regId) : Promise.resolve(null)), [regId]),
   );
   const settings = useResource(fetchPaymentSettings);
-  const events = useResource(fetchEvents);
-  const venues = useResource(fetchVenues);
+  // Starred matches and venue names appear only when the viewer can see those pages.
+  const nav = useNavState();
+  const canSchedule = nav.canSee("/schedule");
+  const canVenues = nav.canSee("/venues");
+  const events = useResource(
+    useCallback(() => (canSchedule ? fetchEvents() : Promise.resolve([] as EventRow[])), [canSchedule]),
+  );
+  const venues = useResource(
+    useCallback(() => (canVenues ? fetchVenues() : Promise.resolve([] as VenueRow[])), [canVenues]),
+  );
   const starred = useStarred();
 
   if (reg.loading) return <RibbonLoader />;
@@ -132,41 +141,45 @@ export function Dashboard() {
         </section>
       ) : null}
 
-      <Kicker className="text-text-2 mt-[18px] mb-2.5">Starred matches</Kicker>
-      {starredEvents.length === 0 ? (
-        <EmptyState title="No starred matches yet.">
-          Tap the diamond on a match in the{" "}
-          <Link href="/schedule" className="underline">
-            schedule
-          </Link>{" "}
-          to keep it here.
-        </EmptyState>
-      ) : (
-        <ul className="space-y-2">
-          {starredEvents.map((e) => (
-            <li
-              key={e.$id}
-              className="bg-charcoal-2 border-line-dark rounded-2 flex items-center gap-3.5 border p-3.5"
-            >
-              <p className="font-display text-[22px] leading-none">{timeIST(e.start)}</p>
-              <div className="min-w-0 flex-1">
-                <p className="text-body font-bold">
-                  {sportShortLabel(e.sport)}
-                  {e.round ? ` · ${e.round}` : ""}
-                </p>
-                <p className="text-text-3 text-caption">
-                  {e.day} Dec{venueName(e.venueId) ? ` · ${venueName(e.venueId)}` : ""}
-                </p>
-              </div>
-              <DiamondStar
-                on
-                label={`Unstar ${sportShortLabel(e.sport)}`}
-                onToggle={() => starred.toggle(e.$id)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {canSchedule ? (
+        <>
+          <Kicker className="text-text-2 mt-[18px] mb-2.5">Starred matches</Kicker>
+          {starredEvents.length === 0 ? (
+            <EmptyState title="No starred matches yet.">
+              Tap the diamond on a match in the{" "}
+              <Link href="/schedule" prefetch={false} className="underline">
+                schedule
+              </Link>{" "}
+              to keep it here.
+            </EmptyState>
+          ) : (
+            <ul className="space-y-2">
+              {starredEvents.map((e) => (
+                <li
+                  key={e.$id}
+                  className="bg-charcoal-2 border-line-dark rounded-2 flex items-center gap-3.5 border p-3.5"
+                >
+                  <p className="font-display text-[22px] leading-none">{timeIST(e.start)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body font-bold">
+                      {sportShortLabel(e.sport)}
+                      {e.round ? ` · ${e.round}` : ""}
+                    </p>
+                    <p className="text-text-3 text-caption">
+                      {e.day} Dec{venueName(e.venueId) ? ` · ${venueName(e.venueId)}` : ""}
+                    </p>
+                  </div>
+                  <DiamondStar
+                    on
+                    label={`Unstar ${sportShortLabel(e.sport)}`}
+                    onToggle={() => starred.toggle(e.$id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }

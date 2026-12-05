@@ -10,7 +10,9 @@ import { Query } from "appwrite";
 import { publicConfig } from "@/config/env";
 import * as fx from "@/lib/dev-fixtures";
 import { getAppwrite } from "./client";
-import { DATABASE_ID, SETTINGS_PAYMENT_ROW_ID, TABLES } from "./ids";
+import { DATABASE_ID, SETTINGS_PAYMENT_ROW_ID, SETTINGS_VISIBILITY_ROW_ID, TABLES } from "./ids";
+import { devVisibility } from "@/lib/visibility-dev";
+import { DEFAULT_VISIBILITY, parseVisibility, type Visibility } from "@/lib/visibility";
 import type {
   CollegeRow,
   EventRow,
@@ -88,5 +90,23 @@ export async function fetchPaymentSettings(): Promise<PaymentSettings | null> {
     })) as unknown as PaymentSettings;
   } catch {
     return null;
+  }
+}
+
+/** Page levels. The row is readable by everyone; anything unreadable falls back to hidden (fail closed). */
+export async function fetchVisibility(): Promise<Visibility> {
+  const dev = devVisibility();
+  if (dev) return dev;
+  const aw = getAppwrite();
+  if (!aw) return DEFAULT_VISIBILITY;
+  try {
+    const row = await aw.tables.getRow({
+      databaseId: DATABASE_ID,
+      tableId: TABLES.settings,
+      rowId: SETTINGS_VISIBILITY_ROW_ID,
+    });
+    return parseVisibility(row as unknown as Record<string, unknown>);
+  } catch {
+    return DEFAULT_VISIBILITY;
   }
 }

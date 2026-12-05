@@ -36,3 +36,17 @@ export function RequireStaff({ next, children }: { next: string; children: React
     </RequireSession>
   );
 }
+
+/** Admin gate: members of the `admins` team only. */
+export function RequireAdmin({ next, children }: { next: string; children: ReactNode }) {
+  const { status, roles } = useAuth();
+  return (
+    <RequireSession next={next}>
+      {status === "user" && !roles.isAdmin ? (
+        <p className="text-text-2 text-body">This area is for central admins.</p>
+      ) : (
+        children
+      )}
+    </RequireSession>
+  );
+}

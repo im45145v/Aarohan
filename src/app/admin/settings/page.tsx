@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { StaffStub } from "@/components/StaffStub";
+import { PageTitle } from "@/components/PageTitle";
+import { RequireAdmin } from "@/components/RequireSession";
+import { VisibilitySettings } from "@/components/screens/VisibilitySettings";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
-export default function Page() {
+export default function SettingsPage() {
   return (
-    <StaffStub title="Settings" next="/admin/settings">
-      UPI ID, payee name, fee and the Razorpay switch.
-    </StaffStub>
+    <RequireAdmin next="/admin/settings">
+      <PageTitle title="Page visibility" />
+      <VisibilitySettings />
+    </RequireAdmin>
   );
 }

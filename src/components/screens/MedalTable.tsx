@@ -7,6 +7,7 @@ import { fetchColleges, fetchEvents, fetchPublishedResults } from "@/lib/appwrit
 import type { CollegeRow, ResultRow } from "@/lib/appwrite/types";
 import { updatedParts } from "@/lib/format";
 import { computeStandings } from "@/lib/medals";
+import { useNavState } from "@/lib/VisibilityProvider";
 import { useResource } from "@/lib/useResource";
 import { RibbonLoader } from "@/components/Ribbon";
 import { CollegeBadge, EmptyState, MedalChip, MedalKey } from "@/components/ui";
@@ -18,6 +19,8 @@ export function MedalTable() {
   const results = useResource(fetchPublishedResults, REFRESH_MS);
   const colleges = useResource(fetchColleges);
   const [showByEvent, setShowByEvent] = useState(false);
+  // Results by event name the events, so they need the Schedule page to be visible.
+  const canSchedule = useNavState().canSee("/schedule");
 
   if (results.loading) return <RibbonLoader label="Loading medals" />;
   if (results.error) {
@@ -131,15 +134,19 @@ export function MedalTable() {
         </tbody>
       </table>
 
-      <button
-        type="button"
-        aria-expanded={showByEvent}
-        onClick={() => setShowByEvent((v) => !v)}
-        className="border-text-3 text-body rounded-1 mt-4 flex h-11 w-full items-center justify-center border font-bold"
-      >
-        {showByEvent ? "Hide results by event" : "See results by event"}
-      </button>
-      {showByEvent ? <ResultsByEvent rows={rows} /> : null}
+      {canSchedule ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={showByEvent}
+            onClick={() => setShowByEvent((v) => !v)}
+            className="border-text-3 text-body rounded-1 mt-4 flex h-11 w-full items-center justify-center border font-bold"
+          >
+            {showByEvent ? "Hide results by event" : "See results by event"}
+          </button>
+          {showByEvent ? <ResultsByEvent rows={rows} /> : null}
+        </>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,12 @@
+{
+  "name": "aarohan-fn-set-visibility",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "echo 'TODO: bundle src/main.ts (with ../_shared and ../../src) to dist/main.js, e.g. with esbuild'"
+  },
+  "dependencies": {
+    "node-appwrite": "^32.6.0"
+  }
+}

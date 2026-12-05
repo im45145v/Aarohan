@@ -13,6 +13,7 @@
     "appwrite:setup": "tsx scripts/appwrite-setup.ts",
     "appwrite:seed": "tsx scripts/seed-placeholders.ts",
     "appwrite:verify": "tsx scripts/appwrite-verify.ts",
+    "appwrite:visibility": "tsx scripts/apply-visibility.ts",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { VENUE_CATEGORIES, categorySingular } from "@/data/venues";
 import { fetchEvents, fetchVenues } from "@/lib/appwrite/data";
-import type { VenueRow } from "@/lib/appwrite/types";
+import type { EventRow, VenueRow } from "@/lib/appwrite/types";
+import { useNavState } from "@/lib/VisibilityProvider";
 import { useResource } from "@/lib/useResource";
 import { RibbonLoader } from "@/components/Ribbon";
 import { Chip, EmptyState, Kicker } from "@/components/ui";
@@ -18,7 +19,13 @@ const OUTLINE = "border-2 border-line-dark";
  */
 export function VenueFinder({ initialSlug }: { initialSlug?: string }) {
   const venues = useResource(fetchVenues);
-  const events = useResource(fetchEvents, 30_000);
+  // Live status and "Matches here" come from the schedule, so they need that page to be visible.
+  const nav = useNavState();
+  const canSchedule = nav.canSee("/schedule");
+  const events = useResource(
+    useCallback(() => (canSchedule ? fetchEvents() : Promise.resolve([] as EventRow[])), [canSchedule]),
+    30_000,
+  );
   const [category, setCategory] = useState<string>("all");
   const [selectedSlug, setSelectedSlug] = useState<string | undefined>(initialSlug);
 
@@ -125,12 +132,15 @@ export function VenueFinder({ initialSlug }: { initialSlug?: string }) {
                 Directions
               </a>
             ) : null}
-            <Link
-              href={`/schedule?venue=${selected.slug}`}
-              className="border-text-3 text-body rounded-1 flex h-[42px] flex-1 items-center justify-center border font-bold"
-            >
-              Matches here
-            </Link>
+            {canSchedule ? (
+              <Link
+                href={`/schedule?venue=${selected.slug}`}
+                prefetch={false}
+                className="border-text-3 text-body rounded-1 flex h-[42px] flex-1 items-center justify-center border font-bold"
+              >
+                Matches here
+              </Link>
+            ) : null}
           </div>
         </section>
       ) : (

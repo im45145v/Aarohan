@@ -29,6 +29,8 @@ export const publicConfig = {
     mockAuth: process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_AUTH_MOCK === "1",
     mockSignedInAs:
       process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_AUTH_MOCK_SIGNED_IN_AS ?? "") : "",
+    /** e.g. "timeline=public,medals=staff" (unlisted pages are hidden). Replaces the Appwrite row in dev. */
+    visibility: process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_DEV_VISIBILITY ?? "") : "",
   },
   razorpay: {
     /** Publishable key ID only. The secret never leaves Function env. */

@@ -4,19 +4,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { useNavState } from "@/lib/VisibilityProvider";
 import { NavIcon, SIGN_OUT_ROUTE } from "./NavIcon";
-import { MAIN_MENU, STAFF_MENU, activeHref, type NavItem } from "./nav";
+import { HiddenBadge } from "./VisibilityIcons";
+import { activeHref, buildMainMenu, buildStaffMenu, type NavItem } from "./nav";
 
 /**
  * Desktop side menu (md and up): 20px icon with the label beside it, active
- * row filled Court Blue. Staff items sit under a "Staff" heading and show only
- * to POC and admin roles.
+ * row filled Court Blue. Follows the same visibility rules as the tab bar.
+ * Staff items sit under a "Staff" heading: admins see all of them, a college
+ * POC sees POC approvals.
  */
 export function SideMenu() {
   const pathname = usePathname();
-  const { status, roles, signOut } = useAuth();
-  const visible = roles.isStaff ? [...MAIN_MENU, ...STAFF_MENU] : MAIN_MENU;
-  const active = activeHref(pathname, visible);
+  const { signOut } = useAuth();
+  const nav = useNavState();
+  const main = buildMainMenu(nav);
+  const staff = buildStaffMenu(nav.role);
+  const active = activeHref(pathname, [...main, ...staff]);
 
   return (
     <aside
@@ -34,27 +39,38 @@ export function SideMenu() {
         />
       </Link>
       <nav aria-label="Primary" className="flex flex-1 flex-col gap-0.5">
-        {MAIN_MENU.map((item) => (
-          <MenuLink key={item.href} item={item} on={item.href === active} />
+        {main.map((item) => (
+          <MenuLink
+            key={item.href}
+            item={item}
+            on={item.href === active}
+            level={nav.levelOf(item.href)}
+            admin={nav.role === "admin"}
+          />
         ))}
-        {roles.isStaff ? (
+        {staff.length > 0 ? (
           <>
             <p className="text-text-3 text-caption px-3 pt-5 pb-1.5 font-bold tracking-[var(--tracking-date)] uppercase">
               Staff
             </p>
-            {STAFF_MENU.map((item) => (
-              <MenuLink key={item.href} item={item} on={item.href === active} />
+            {staff.map((item) => (
+              <MenuLink key={item.href} item={item} on={item.href === active} level={null} admin={false} />
             ))}
           </>
         ) : null}
         <div className="flex-1" />
-        {status === "user" ? (
+        {nav.signedIn ? (
           <button type="button" onClick={() => void signOut()} className={rowClass(false)}>
             <NavIcon route={SIGN_OUT_ROUTE} size={20} />
             Sign out
           </button>
         ) : (
-          <MenuLink item={{ href: "/sign-in", label: "Sign in" }} on={pathname === "/sign-in"} />
+          <MenuLink
+            item={{ href: "/sign-in", label: "Sign in" }}
+            on={pathname === "/sign-in"}
+            level={null}
+            admin={false}
+          />
         )}
       </nav>
     </aside>
@@ -67,11 +83,32 @@ function rowClass(on: boolean) {
   }`;
 }
 
-function MenuLink({ item, on }: { item: NavItem; on: boolean }) {
+function MenuLink({
+  item,
+  on,
+  level,
+  admin,
+}: {
+  item: NavItem;
+  on: boolean;
+  level: string | null;
+  admin: boolean;
+}) {
+  const badge = admin && level !== null && level !== "public";
   return (
-    <Link href={item.href} aria-current={on ? "page" : undefined} className={rowClass(on)}>
+    <Link
+      href={item.href}
+      prefetch={level !== null && level !== "public" ? false : undefined}
+      aria-current={on ? "page" : undefined}
+      className={rowClass(on)}
+    >
       <NavIcon route={item.href} size={20} />
       {item.label}
+      {badge ? (
+        <span className="ml-auto">
+          <HiddenBadge />
+        </span>
+      ) : null}
     </Link>
   );
 }
