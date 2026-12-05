@@ -10,7 +10,7 @@ schema as code, Function stubs. Features are placeholders with TODOs.
 ## Architecture
 
 ```
-Next.js 16 (App Router, TS strict, Tailwind v4)  ── deployed on Netlify (@netlify/plugin-nextjs)
+Next.js 16 (App Router, TS strict, Tailwind v4)  ── deployed on Render
    │  appwrite (web SDK, public endpoint + project ID only)
    ▼
 Appwrite Cloud (sgp)
@@ -44,14 +44,14 @@ Copy `.env.example` to `.env.local`. Never commit real keys.
 
 | Variable                                                            | Where                    | Purpose                                                                                                                                         |
 | ------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                              | Netlify, local           | Canonical URL. No domain yet: the Netlify subdomain                                                                                             |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Netlify, local           | `https://sgp.cloud.appwrite.io/v1`                                                                                                              |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Netlify, local           | `6b141dff00334baf17d8`                                                                                                                          |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify                  | Razorpay publishable key ID                                                                                                                     |
-| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
-| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in Netlify                                                                                              |
+| `NEXT_PUBLIC_SITE_URL`                                              | Render, local            | Canonical URL                                                                                                                                   |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Render, local            | `https://sgp.cloud.appwrite.io/v1`                                                                                                              |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Render, local            | `6b141dff00334baf17d8`                                                                                                                          |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Render                   | Razorpay publishable key ID                                                                                                                     |
+| `COMMITTEE_EMAIL`                                                   | Render, Functions        | **One** value used as SMTP sender, reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in production env                                                                                       |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                     |
-| `NEXT_PUBLIC_FEE_INR`                                               | Netlify, local           | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
+| `NEXT_PUBLIC_FEE_INR`                                               | Render, local            | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
 | `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                         |
 
 `COMMITTEE_EMAIL` is the committee's single address (SMTP sender, reply-to).
@@ -85,7 +85,7 @@ side menu. Every menu item gets an icon from one file, `src/components/NavIcon.t
 - Registration is created by the `create-registration` Function (functions/),
   because a browser cannot grant POC-team permissions. It must be deployed
   with Function ID `create-registration` and execute access `users`.
-- The Appwrite project needs each site hostname (localhost, the Netlify domain)
+- The Appwrite project needs each site hostname (localhost, the production domain)
   added as a **Web platform**, or browsers block the SDK calls.
 
 Dev-only flags (ignored when `NODE_ENV=production`): `NEXT_PUBLIC_DEV_FIXTURES=1`
@@ -133,7 +133,7 @@ A page the viewer can't see doesn't exist for them. It is missing from the tab b
 ## Appwrite setup and seed
 
 These scripts change the live Appwrite project. They read `.env.local`, refuse
-to run in CI or Netlify builds, and are never part of `build`.
+to run in CI or production builds, and are never part of `build`.
 
 ```bash
 npm run appwrite:setup    # idempotent: create missing, update existing columns/indexes/teams/bucket
