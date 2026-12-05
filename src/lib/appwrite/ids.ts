@@ -31,7 +31,7 @@ export const PAYMENT_STATUS = ["pending", "submitted", "verified", "failed", "re
  * Never shown on public pages or the medal table.
  * TODO(confirm): match the options on the committee's current registration form.
  */
-export const GENDERS = ["male", "female", "other"] as const;
+export const GENDERS = ["male", "female"] as const;
 
 export type Medal = (typeof MEDALS)[number];
 export type PaymentMode = (typeof PAYMENT_MODES)[number];

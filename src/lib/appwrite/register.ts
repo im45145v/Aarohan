@@ -13,10 +13,16 @@ export class RegistrationError extends Error {
 
 const MESSAGES: Record<string, string> = {
   already_registered: "You've already registered. Check your dashboard.",
-  consent_required: "Please tick the box to agree to your data being processed.",
-  stale_consent_version: "The privacy notice was updated. Reload the page and try again.",
   unauthenticated: "Your session ended. Sign in again.",
+  invalid_name: "Enter your full name.",
+  invalid_roll_no: "Enter your roll number.",
+  invalid_phone: "Enter a valid 10-digit mobile number.",
+  email_mismatch: "The email must match the one you signed in with.",
+  invalid_college: "Choose your IIM.",
+  invalid_gender: "Choose Male or Female.",
   no_sports: "Pick at least one sport.",
+  sport_not_allowed_for_gender:
+    "One of the selected events isn't open to your category. Untick it and try again.",
 };
 
 export function registrationMessage(e: unknown): string {
@@ -27,7 +33,7 @@ export function registrationMessage(e: unknown): string {
 
 /**
  * Submits the registration through the create-registration Function (it holds
- * the API key and sets consentAt, status and the POC/admin permissions).
+ * the API key and sets status and the POC/admin permissions).
  * Dev mock mode skips the network.
  */
 export async function submitRegistration(input: RegistrationInput): Promise<{ id: string }> {

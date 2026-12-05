@@ -5,16 +5,21 @@
  * API key because Appwrite only lets a client grant permissions to roles it
  * holds, and a participant is not in their college's POC team. The Function:
  * - takes the caller from x-appwrite-user-id (execute permission: users)
- * - validates the body with the same rules as the form (src/lib/registration.ts)
- * - forces status "pending" and sets consentAt on the server clock
+ * - validates the body with the same rules as the form (src/lib/registration.ts):
+ *   required fields, phone format, a non-empty sports list, every sport allowed
+ *   for the gender, a valid college
+ * - requires the submitted email to match the signed-in user's account email
+ * - forces status "pending" and sets createdAt on the server clock
  * - gives the row read for the participant, their college's POC team and
  *   admins, update for admins only (src/lib/appwrite/permissions.ts)
+ * - saves the validated name on the user account
  * - relies on the unique index on userId so a second submit returns 409
  *
  * Deploy as Function ID "create-registration" (REGISTER_FUNCTION_ID), runtime
- * Node, execute access "users", env APPWRITE_API_KEY with databases.write.
+ * Node, execute access "users", env APPWRITE_API_KEY with databases/tables rows
+ * write and users read+write.
  */
-import { ID, Query, TablesDB } from "node-appwrite";
+import { ID, Query, TablesDB, Users } from "node-appwrite";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 import { registrationPermissions } from "../../../src/lib/appwrite/permissions";
 import { validateRegistrationInput } from "../../../src/lib/registration";
@@ -26,11 +31,18 @@ export default async function main({ req, res, error }: FnContext) {
   if (!userId) return res.json({ ok: false, error: "unauthenticated" }, 401);
 
   const parsed = validateRegistrationInput(req.bodyJson);
-  if (!parsed.ok) return res.json({ ok: false, error: parsed.error }, 400);
+  if (!parsed.ok) return res.json({ ok: false, error: parsed.error, field: parsed.field }, 400);
   const input = parsed.value;
 
-  const db = new TablesDB(functionClient(req.headers["x-appwrite-key"]));
+  const client = functionClient(req.headers["x-appwrite-key"]);
+  const db = new TablesDB(client);
+  const users = new Users(client);
   try {
+    const account = await users.get({ userId });
+    if (!account.email || account.email.toLowerCase() !== input.email) {
+      return res.json({ ok: false, error: "email_mismatch", field: "email" }, 400);
+    }
+
     const existing = await db.listRows({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
@@ -38,7 +50,6 @@ export default async function main({ req, res, error }: FnContext) {
     });
     if (existing.rows.length > 0) return res.json({ ok: false, error: "already_registered" }, 409);
 
-    const now = new Date().toISOString();
     const row = await db.createRow({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
@@ -46,20 +57,19 @@ export default async function main({ req, res, error }: FnContext) {
       data: {
         userId,
         collegeId: input.collegeId,
+        rollNo: input.rollNo,
+        phone: input.phone,
+        email: account.email,
+        gender: input.gender,
         sports: input.sports,
         status: "pending",
-        gender: input.gender,
-        consentProcessing: input.consentProcessing,
-        consentPublish: input.consentPublish,
-        consentMarketing: input.consentMarketing,
-        consentAt: now,
-        consentVersion: input.consentVersion,
-        createdAt: now,
+        createdAt: new Date().toISOString(),
         overrideLateEntry: false,
         overrideFeeWaived: false,
       },
       permissions: registrationPermissions(userId, input.collegeId),
     });
+    if (account.name !== input.name) await users.updateName({ userId, name: input.name });
     return res.json({ ok: true, id: row.$id });
   } catch (e) {
     error(e);

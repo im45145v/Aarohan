@@ -7,7 +7,7 @@
  * the `aarohan` database, every table in scripts/lib/schema.ts with its
  * columns and indexes, the `admins` team, one `poc-<slug>` team per college,
  * and the `college-logos` bucket. Safe to re-run. Never deletes a table or a
- * column; an index whose definition changed is dropped and recreated.
+ * column (except columns listed in RETIRED_COLUMNS while their table is empty); an index whose definition changed is dropped and recreated.
  *
  * Needs NEXT_PUBLIC_APPWRITE_ENDPOINT, NEXT_PUBLIC_APPWRITE_PROJECT_ID and
  * APPWRITE_API_KEY in .env.local. Refuses to run in CI or Netlify builds.
@@ -18,7 +18,7 @@ import { Permission, Query, Role, Storage, TablesDB, TablesDBIndexType, Teams } 
 import { COLLEGES, ADMINS_TEAM_ID, pocTeamId } from "../src/data/colleges";
 import { BUCKETS, DATABASE_ID, TABLES } from "../src/lib/appwrite/ids";
 import { registrationPermissions } from "../src/lib/appwrite/permissions";
-import { SCHEMA, type ColumnDef, type IndexDef, type TableDef } from "./lib/schema";
+import { RETIRED_COLUMNS, SCHEMA, type ColumnDef, type IndexDef, type TableDef } from "./lib/schema";
 import { adminClient, assertNotCi, isConflict, isNotFound, sleep } from "./lib/env";
 
 assertNotCi("appwrite-setup");
@@ -124,9 +124,25 @@ async function ensureColumns(t: TableDef) {
     }
   }
   const declared = new Set(t.columns.map((c) => c.key));
+  const retired = new Set(RETIRED_COLUMNS[t.id] ?? []);
   for (const c of existing.columns) {
-    if (!declared.has(c.key))
+    if (declared.has(c.key)) continue;
+    if (!retired.has(c.key)) {
       console.warn(`  ? ${t.id}.${c.key} exists in Appwrite but not in schema (left alone)`);
+      continue;
+    }
+    // A retired column is removed only while the table is empty.
+    const { total } = await db.listRows({
+      databaseId: DATABASE_ID,
+      tableId: t.id,
+      queries: [Query.limit(1)],
+    });
+    if (total > 0) {
+      console.warn(`  ! ${t.id}.${c.key} is retired but the table has rows (left alone)`);
+      continue;
+    }
+    await db.deleteColumn({ databaseId: DATABASE_ID, tableId: t.id, key: c.key });
+    console.log(`  - ${t.id}.${c.key} (retired, table empty)`);
   }
 }
 

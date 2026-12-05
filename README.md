@@ -54,8 +54,7 @@ Copy `.env.example` to `.env.local`. Never commit real keys.
 | `NEXT_PUBLIC_FEE_INR`                                               | Netlify, local           | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                    |
 | `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                         |
 
-`COMMITTEE_EMAIL` is read at build time for the static privacy notice, so
-redeploy after changing it.
+`COMMITTEE_EMAIL` is the committee's single address (SMTP sender, reply-to).
 
 ## Develop
 
@@ -129,13 +128,11 @@ then remove the placeholder member and user.
 
 ## Privacy rules (DPDP Act)
 
-- No phone numbers or emails on any public page. Contact details live only on
-  the Appwrite user account, never in public tables.
+- No phone numbers or emails on any public page. A registration row holds the
+  participant's roll no, phone and email; only that participant, their college's
+  POC team and admins can read it (row permissions).
 - `registrations.gender` is **private**: used only to place a participant in a
   men's or women's category. Never shown publicly or on the medal table.
-- Consent is three separate, unticked boxes: processing (required), publishing
-  name/photos (optional), marketing (optional, off by default).
-- Consent choices are recorded with `consentAt` and `consentVersion` at submit.
 - POC access is enforced by Appwrite row permissions (`rowSecurity` on), not
   only by UI filtering: each registration row is readable by its participant
   and by its college's `poc-<slug>` team only (plus `admins`). POCs have read,
@@ -144,10 +141,18 @@ then remove the placeholder member and user.
 - Results become public only when published (row gets `read("any")`).
 - Keys only in Function env. The browser gets only the public endpoint,
   project ID and Razorpay key ID.
-- No participant photos yet: photography slots are neutral placeholders. Only
-  participants who ticked `consentPublish` may appear later.
+- No participant photos yet.
 
 ## Registration and teams
+
+The form has exactly: Name, Roll no, Phone number, Mail ID (the signed-in email,
+read-only), College, Gender (Male / Female) and Participating in. Men see the
+men's events plus the open ones; women see the women's events plus the open
+ones (`gender` on each entry in `src/data/sports.ts`: men | women | open).
+Changing gender unticks events that no longer fit. The `create-registration`
+Function re-validates everything: required fields, phone format, a non-empty
+sports list, every sport allowed for the gender, an email matching the session
+user, and a valid college.
 
 Everyone registers **individually** for every event, including the Team
 sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no
