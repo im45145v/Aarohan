@@ -200,8 +200,13 @@ export const FIXTURE_REGISTRATION: RegistrationRow = {
   ...base,
   userId: "mock-user",
   collegeId: "sambalpur",
+  rollNo: "2024001",
+  phone: "+91 9876543210",
+  email: "test@example.com",
+  gender: "female",
   sports: ["badminton-women", "table-tennis"],
   status: "approved",
+  createdAt: "2024-11-01T10:00:00.000+00:00",
 };
 export const FIXTURE_REGISTRATION_PENDING: RegistrationRow = { ...FIXTURE_REGISTRATION, status: "pending" };
 export const FIXTURE_PAYMENT: PaymentRow = {

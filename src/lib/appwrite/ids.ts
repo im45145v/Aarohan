@@ -26,6 +26,9 @@ export const REGISTER_FUNCTION_ID = "create-registration";
 /** Admin-only Function that saves page visibility and syncs events/venues/results read permissions. */
 export const SET_VISIBILITY_FUNCTION_ID = "set-visibility";
 
+/** POC/admin Function that approves or rejects registrations. */
+export const APPROVE_REGISTRATION_FUNCTION_ID = "approve-registration";
+
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;
