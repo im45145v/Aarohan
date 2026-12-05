@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback } from "react";
 import { collegeBySlug } from "@/data/colleges";
@@ -18,7 +17,7 @@ import { formatInr, timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { QrCode } from "./QrCode";
 
@@ -89,7 +88,11 @@ export function Dashboard() {
 
   return (
     <div>
-      <section id="pass" aria-label="Athlete pass" className="bg-paper text-ink rounded-2 overflow-hidden">
+      <section
+        id="pass"
+        aria-label="Athlete pass"
+        className="bg-paper text-ink rounded-2 border-line overflow-hidden border"
+      >
         <div className="flex items-start justify-between px-4 pt-4 pb-2.5">
           <div>
             <p className="date-lockup text-caption text-ink-2">Athlete pass</p>
@@ -98,7 +101,7 @@ export function Dashboard() {
               {college?.name ?? r.collegeId} · {passCode}
             </p>
           </div>
-          <Image src="/brand/aarohan-favicon.svg" alt="" width={34} height={34} />
+          <SlashMark />
         </div>
         <div className="grid place-items-center pt-1.5 pb-3.5">
           {r.status === "approved" ? (
@@ -141,7 +144,7 @@ export function Dashboard() {
           <Kicker className="text-fg-2 mt-[18px] mb-2.5">Starred matches</Kicker>
           {starredEvents.length === 0 ? (
             <EmptyState title="No starred matches yet.">
-              Tap the diamond on a match in the{" "}
+              Tap the star on a match in the{" "}
               <Link href="/schedule" prefetch={false} className="underline">
                 schedule
               </Link>{" "}

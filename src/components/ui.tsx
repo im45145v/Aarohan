@@ -107,7 +107,7 @@ export function MedalKey({ medal, label }: { medal: MedalKind; label: string }) 
   );
 }
 
-/** Gold diamond for starred matches: outline when off, filled when on. Gold is a fill here, never text. */
+/** Star for starred matches: outline when off, gold-filled when on. Gold is a fill here, never text. */
 export function DiamondStar({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
   return (
     <button

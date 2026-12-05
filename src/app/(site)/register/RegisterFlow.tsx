@@ -194,7 +194,7 @@ function RegisterForm() {
                 readOnly
                 aria-describedby="email-help"
                 value={email}
-                className="field pr-9"
+                className="field"
               />
               <Lock
                 size={14}
@@ -218,7 +218,7 @@ function RegisterForm() {
                   id="college"
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
-                  className="field pr-9"
+                  className="field"
                 >
                   <option value="" disabled>
                     Select college

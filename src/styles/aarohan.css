@@ -187,6 +187,7 @@
   }
   select.field {
     appearance: none;
+    padding-right: 36px;
     background-image: none;
   }
   .f-label {
