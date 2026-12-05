@@ -44,3 +44,6 @@ next-env.d.ts
 
 # netlify
 .netlify
+
+# functions build output
+/functions/*/dist/

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import React, { useCallback } from "react";
 import { collegeBySlug } from "@/data/colleges";
 import { sportShortLabel } from "@/data/sports";
 import {
@@ -11,7 +11,7 @@ import {
   fetchPaymentSettings,
   fetchVenues,
 } from "@/lib/appwrite/data";
-import type { EventRow, PaymentRow, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
+import type { EventRow, PaymentRow, PaymentSettings, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr, timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
@@ -28,11 +28,158 @@ function registrationPill(status: RegistrationRow["status"]) {
 }
 
 function paymentPill(p: PaymentRow | null) {
-  if (!p || p.status === "pending") return <StatusPill tone="pending">Not paid yet</StatusPill>;
-  if (p.status === "verified") return <StatusPill tone="good">Paid</StatusPill>;
-  if (p.status === "submitted") return <StatusPill tone="pending">UTR under review</StatusPill>;
+  if (!p || p.status === "pending") return <StatusPill tone="pending">Not paid</StatusPill>;
+  if (p.status === "verified") return <StatusPill tone="good">Verified</StatusPill>;
+  if (p.status === "pending_review") return <StatusPill tone="pending">Under review</StatusPill>;
+  if (p.status === "rejected") return <StatusPill tone="pending">Rejected</StatusPill>;
+  if (p.status === "duplicate_flagged") return <StatusPill tone="pending">Duplicate</StatusPill>;
   if (p.status === "refunded") return <StatusPill tone="pending">Refunded</StatusPill>;
   return <StatusPill tone="pending">Needs attention</StatusPill>;
+}
+
+interface PaymentSectionProps {
+  regId: string;
+  payment: PaymentRow | null;
+  settings: PaymentSettings;
+  onPaymentUpdate: () => void;
+}
+
+function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSectionProps) {
+  const [utr, setUtr] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  const canSubmit = payment?.status === "pending" || payment?.status === "rejected";
+  const upiId = settings.upiId ?? "";
+  const payeeName = settings.payeeName ?? "Aarohan";
+  const amount = settings.amount ?? 942.82;
+  const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR`;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!canSubmit || !utr.trim()) return;
+
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/submit-utr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: regId, utr: utr.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Failed to submit UTR");
+        return;
+      }
+
+      setUtr("");
+      onPaymentUpdate();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (payment?.status === "verified") return null;
+
+  if (payment?.status === "pending_review" || payment?.status === "duplicate_flagged") {
+    return (
+      <section aria-label="Payment status" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
+        <p className="text-body font-bold">Payment under review</p>
+        <p className="text-fg-2 text-body mt-1">
+          UTR: <strong className="text-fg">{payment.utr}</strong>
+        </p>
+        {payment.status === "duplicate_flagged" && (
+          <p className="text-fg-3 text-caption mt-1">
+            This UTR was flagged as a duplicate. We&apos;ll verify and get back to you.
+          </p>
+        )}
+        <p className="text-fg-3 text-caption mt-1">We&apos;ll verify your payment shortly.</p>
+      </section>
+    );
+  }
+
+  if (payment?.status === "rejected" && payment.rejectionReason) {
+    return (
+      <section aria-label="Payment rejected" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
+        <p className="text-body font-bold">Payment rejected</p>
+        <p className="text-fg-2 text-body mt-1">Reason: {payment.rejectionReason}</p>
+        <p className="text-fg-3 text-caption mt-1">Please submit a valid UTR below.</p>
+        <form onSubmit={handleSubmit} className="mt-3 space-y-2">
+          <input
+            type="text"
+            value={utr}
+            onChange={(e) => setUtr(e.target.value)}
+            placeholder="Enter 12-digit UTR"
+            pattern="[0-9]{12}"
+            maxLength={12}
+            required
+            className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2 text-[15px]"
+          />
+          {error && <p className="text-caption text-red-500">{error}</p>}
+          <button
+            type="submit"
+            disabled={submitting || !utr.trim()}
+            className="bg-gold text-ink rounded-1 w-full px-4 py-2 font-bold disabled:opacity-50"
+          >
+            {submitting ? "Submitting..." : "Resubmit UTR"}
+          </button>
+        </form>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label="How to pay" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
+      <p className="text-body font-bold">Pay {formatInr(amount)} by UPI</p>
+      <p className="text-fg-2 text-body mt-1">
+        UPI ID <strong className="text-fg">{upiId}</strong>
+        {settings.payeeName ? <> · {payeeName}</> : null}
+      </p>
+
+      <div className="mt-3 grid place-items-center">
+        <QrCode value={upiUrl} size={180} />
+        <p className="text-fg-3 text-caption mt-1.5">Scan to pay</p>
+      </div>
+
+      <a
+        href={upiUrl}
+        className="bg-gold text-ink rounded-1 mt-3 block w-full px-4 py-2 text-center font-bold"
+      >
+        Pay with UPI app
+      </a>
+
+      <form onSubmit={handleSubmit} className="mt-4 space-y-2">
+        <label htmlFor="utr" className="text-body block font-bold">
+          After payment, enter your 12-digit UTR:
+        </label>
+        <input
+          id="utr"
+          type="text"
+          value={utr}
+          onChange={(e) => setUtr(e.target.value)}
+          placeholder="Enter 12-digit UTR"
+          pattern="[0-9]{12}"
+          maxLength={12}
+          required
+          className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2 text-[15px]"
+        />
+        {error && <p className="text-caption text-red-500">{error}</p>}
+        <button
+          type="submit"
+          disabled={submitting || !utr.trim()}
+          className="bg-gold text-ink rounded-1 w-full px-4 py-2 font-bold disabled:opacity-50"
+        >
+          {submitting ? "Submitting..." : "Submit UTR"}
+        </button>
+      </form>
+    </section>
+  );
 }
 
 /** Participant dashboard: pass, per-event status, payment and starred matches. Reads only the signed-in user's rows. */
@@ -56,6 +203,7 @@ export function Dashboard() {
     useCallback(() => (canVenues ? fetchVenues() : Promise.resolve([] as VenueRow[])), [canVenues]),
   );
   const starred = useStarred();
+
 
   if (reg.loading) return <SlashLoader />;
   if (reg.error) {
@@ -84,7 +232,6 @@ export function Dashboard() {
     .sort((a, b) => a.start.localeCompare(b.start));
   const venueName = (id?: string | null) =>
     (venues.data ?? []).find((v) => v.slug === id || v.$id === id)?.name;
-  const paid = payment.data?.status === "verified" || payment.data?.status === "submitted";
 
   return (
     <div>
@@ -127,16 +274,13 @@ export function Dashboard() {
         <Row label="Payment">{paymentPill(payment.data ?? null)}</Row>
       </ul>
 
-      {!paid && settings.data?.upiId ? (
-        <section aria-label="How to pay" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
-          <p className="text-body font-bold">Pay {formatInr(settings.data.amount)} by UPI</p>
-          <p className="text-fg-2 text-body mt-1">
-            UPI ID <strong className="text-fg">{settings.data.upiId}</strong>
-            {settings.data.payeeName ? <> · {settings.data.payeeName}</> : null}
-          </p>
-          {/* TODO: UTR submission (needs a Function; payments are not client-writable). */}
-          <p className="text-fg-3 text-caption mt-1">UTR submission opens soon. Keep your payment receipt.</p>
-        </section>
+      {r.status === "approved" && settings.data?.upiId ? (
+        <PaymentSection
+          regId={regId}
+          payment={payment.data ?? null}
+          settings={settings.data}
+          onPaymentUpdate={() => payment.reload()}
+        />
       ) : null}
 
       {canSchedule ? (
