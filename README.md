@@ -151,11 +151,12 @@ then remove the placeholder member and user.
 
 ## Payments
 
-- **Manual UPI is the default.** UPI ID, payee name and fee live in the
-  `settings/payment` row. Admins edit them on `/admin/settings` (Payment
-  section) through the `set-payment` Function. They are never hardcoded in
-  app code. `NEXT_PUBLIC_FEE_INR` is display-only on public pages until
-  settings are loaded.
+- **Manual UPI is the default.** UPI ID, payee name, fee, optional UPI note
+  and participant instructions live in the `settings/payment` row. Admins
+  edit them on `/admin/settings` (Payment section, with a live QR preview)
+  through the `set-payment` Function. The dashboard builds the pay QR and
+  `upi://` deep link from those fields — never hardcoded VPAs. Register
+  shows `settings.amount` when available, otherwise `NEXT_PUBLIC_FEE_INR`.
 - **Razorpay** sits behind the admin switch (`razorpayEnabled`, `activeMode`).
   We store only Razorpay order and payment IDs. Never card, bank or VPA data.
 - **Email gateway** is a skeleton for matching UTRs from UPI alert emails.

@@ -62,6 +62,8 @@ export function paymentSettingsErrorMessage(e: unknown): string {
       payee_too_long: "Payee name is too long.",
       invalid_amount: "Enter a fee greater than zero.",
       amount_too_large: "That fee is too large.",
+      instructions_too_long: "Instructions are too long (512 characters max).",
+      upi_note_too_long: "UPI note is too long (80 characters max).",
       razorpay_disabled: "Turn on Razorpay before selecting that mode.",
       not_configured: "The system is not configured yet.",
       invalid_body: "Could not save those settings.",

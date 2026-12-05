@@ -19,7 +19,7 @@ openssl rand -base64 32
 | `set-college-logo`       | POC can set only their own college's logo (team check server-side)                 |
 | `create-registration`    | Creates the signed-in user's registration with POC/admin read permissions          |
 | `set-visibility`              | Admin-only: saves page visibility and syncs events/venues/results read permissions |
-| `set-payment`                 | Admin-only: updates settings/payment (UPI ID, payee name, fee)                     |
+| `set-payment`                 | Admin-only: updates settings/payment (UPI ID, payee, fee, instructions, UPI note)  |
 | `approve-registration`        | POC/admin approve or reject; emails the participant when status becomes approved   |
 | `submit-utr`                  | Validates and records a 12-digit UTR; flags duplicates                             |
 | `review-payment`              | Admin-only: verifies or rejects a payment with reason                              |

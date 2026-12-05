@@ -220,6 +220,10 @@ export const SCHEMA: TableDef[] = [
       { type: "varchar", key: "utr", size: 32 },
       { type: "enum", key: "status", elements: PAYMENT_STATUS, default: "pending" },
       { type: "boolean", key: "flaggedDuplicate", default: false },
+      { type: "varchar", key: "rejectionReason", size: 256 },
+      { type: "datetime", key: "submittedAt" },
+      { type: "datetime", key: "reviewedAt" },
+      { type: "varchar", key: "reviewedBy", size: 64 },
       // Razorpay IDs only. Never card, bank or VPA details.
       { type: "varchar", key: "razorpayOrderId", size: 64 },
       { type: "varchar", key: "razorpayPaymentId", size: 64 },
@@ -261,6 +265,10 @@ export const SCHEMA: TableDef[] = [
       { type: "varchar", key: "payeeName", size: 128 },
       { type: "float", key: "amount", min: 0, default: 942.82 },
       { type: "boolean", key: "razorpayEnabled", default: false },
+      // Participant-facing help under the Dashboard pay card.
+      { type: "varchar", key: "instructions", size: 512 },
+      // Optional UPI `tn` embedded in the pay QR / deep link.
+      { type: "varchar", key: "upiNote", size: 80 },
       // Row `visibility`: who may see each page. hidden | staff | participants | public.
       { type: "varchar", key: "venues", size: 16 },
       { type: "varchar", key: "timeline", size: 16 },

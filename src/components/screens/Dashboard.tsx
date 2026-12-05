@@ -13,16 +13,18 @@ import {
 } from "@/lib/appwrite/data";
 import type { EventRow, PaymentRow, PaymentSettings, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { formatInr, timeIST } from "@/lib/format";
+import { timeIST } from "@/lib/format";
 import { canUpdateRegistration } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
 import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
-import { QrCode } from "./QrCode";
+import { isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { generateQrToken } from "@/lib/appwrite/check-in";
 import { paymentActionErrorMessage, submitUtr } from "@/lib/appwrite/payments";
+import { QrCode } from "./QrCode";
+import { UpiPayPreview } from "./UpiPayPreview";
 
 function registrationPill(status: RegistrationRow["status"]) {
   if (status === "approved") return <StatusPill tone="good">Approved</StatusPill>;
@@ -47,16 +49,60 @@ interface PaymentSectionProps {
   onPaymentUpdate: () => void;
 }
 
+function UtrForm({
+  utr,
+  setUtr,
+  submitting,
+  error,
+  onSubmit,
+  submitLabel,
+}: {
+  utr: string;
+  setUtr: (v: string) => void;
+  submitting: boolean;
+  error: string;
+  onSubmit: (e: React.FormEvent) => void;
+  submitLabel: string;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="mt-4 space-y-2">
+      <label htmlFor="utr" className="text-body block font-bold">
+        After payment, enter your 12-digit UTR:
+      </label>
+      <input
+        id="utr"
+        type="text"
+        value={utr}
+        onChange={(e) => setUtr(e.target.value)}
+        placeholder="Enter 12-digit UTR"
+        pattern="[0-9]{12}"
+        maxLength={12}
+        required
+        className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2 text-[15px]"
+      />
+      {error ? <p className="text-caption text-red-500">{error}</p> : null}
+      <button
+        type="submit"
+        disabled={submitting || !utr.trim()}
+        className="bg-gold text-ink rounded-1 w-full px-4 py-2 font-bold disabled:opacity-50"
+      >
+        {submitting ? "Submitting..." : submitLabel}
+      </button>
+    </form>
+  );
+}
+
 function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSectionProps) {
   const [utr, setUtr] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  const canSubmit = payment?.status === "pending" || payment?.status === "rejected";
+  const canSubmit = payment?.status === "pending" || payment?.status === "rejected" || !payment;
   const upiId = settings.upiId ?? "";
-  const payeeName = settings.payeeName ?? "Aarohan";
-  const amount = settings.amount ?? 942.82;
-  const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR`;
+  const payeeName = settings.payeeName ?? "";
+  const amount = settings.amount;
+  const note = settings.upiNote ?? "";
+  const instructions = settings.instructions ?? "";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -69,14 +115,23 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
       await submitUtr(regId, utr.trim());
       setUtr("");
       onPaymentUpdate();
-    } catch (e) {
-      setError(paymentActionErrorMessage(e));
+    } catch (err) {
+      setError(paymentActionErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (payment?.status === "verified") return null;
+  if (payment?.status === "verified") {
+    return (
+      <section aria-label="Payment verified" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
+        <p className="text-body font-bold">Payment verified</p>
+        <p className="text-fg-2 text-body mt-1">
+          You&apos;re set for the gate. Show the athlete pass QR above when you arrive.
+        </p>
+      </section>
+    );
+  }
 
   if (payment?.status === "pending_review" || payment?.status === "duplicate_flagged") {
     return (
@@ -85,92 +140,57 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
         <p className="text-fg-2 text-body mt-1">
           UTR: <strong className="text-fg">{payment.utr}</strong>
         </p>
-        {payment.status === "duplicate_flagged" && (
-          <p className="text-fg-3 text-caption mt-1">
-            This UTR was flagged as a duplicate. We&apos;ll verify and get back to you.
-          </p>
-        )}
-        <p className="text-fg-3 text-caption mt-1">We&apos;ll verify your payment shortly.</p>
+        <p className="text-fg-3 text-caption mt-1">
+          An admin will verify this shortly. Your gate pass works once payment is verified.
+        </p>
       </section>
     );
   }
 
-  if (payment?.status === "rejected" && payment.rejectionReason) {
-    return (
-      <section aria-label="Payment rejected" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
-        <p className="text-body font-bold">Payment rejected</p>
-        <p className="text-fg-2 text-body mt-1">Reason: {payment.rejectionReason}</p>
-        <p className="text-fg-3 text-caption mt-1">Please submit a valid UTR below.</p>
-        <form onSubmit={handleSubmit} className="mt-3 space-y-2">
-          <input
-            type="text"
-            value={utr}
-            onChange={(e) => setUtr(e.target.value)}
-            placeholder="Enter 12-digit UTR"
-            pattern="[0-9]{12}"
-            maxLength={12}
-            required
-            className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2 text-[15px]"
-          />
-          {error && <p className="text-caption text-red-500">{error}</p>}
-          <button
-            type="submit"
-            disabled={submitting || !utr.trim()}
-            className="bg-gold text-ink rounded-1 w-full px-4 py-2 font-bold disabled:opacity-50"
-          >
-            {submitting ? "Submitting..." : "Resubmit UTR"}
-          </button>
-        </form>
-      </section>
-    );
-  }
+  const utrForm = upiId ? (
+    <UtrForm
+      utr={utr}
+      setUtr={setUtr}
+      submitting={submitting}
+      error={error}
+      onSubmit={handleSubmit}
+      submitLabel={payment?.status === "rejected" ? "Resubmit UTR" : "Submit UTR"}
+    />
+  ) : null;
 
-  return (
-    <section aria-label="How to pay" className="bg-bg-2 border-line rounded-2 mt-3 border p-3.5">
-      <p className="text-body font-bold">Pay {formatInr(amount)} by UPI</p>
-      <p className="text-fg-2 text-body mt-1">
-        UPI ID <strong className="text-fg">{upiId}</strong>
-        {settings.payeeName ? <> · {payeeName}</> : null}
-      </p>
-
-      <div className="mt-3 grid place-items-center">
-        <QrCode value={upiUrl} size={180} />
-        <p className="text-fg-3 text-caption mt-1.5">Scan to pay</p>
-      </div>
-
-      <a
-        href={upiUrl}
-        className="bg-gold text-ink rounded-1 mt-3 block w-full px-4 py-2 text-center font-bold"
-      >
-        Pay with UPI app
-      </a>
-
-      <form onSubmit={handleSubmit} className="mt-4 space-y-2">
-        <label htmlFor="utr" className="text-body block font-bold">
-          After payment, enter your 12-digit UTR:
-        </label>
-        <input
-          id="utr"
-          type="text"
-          value={utr}
-          onChange={(e) => setUtr(e.target.value)}
-          placeholder="Enter 12-digit UTR"
-          pattern="[0-9]{12}"
-          maxLength={12}
-          required
-          className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2 text-[15px]"
-        />
-        {error && <p className="text-caption text-red-500">{error}</p>}
-        <button
-          type="submit"
-          disabled={submitting || !utr.trim()}
-          className="bg-gold text-ink rounded-1 w-full px-4 py-2 font-bold disabled:opacity-50"
-        >
-          {submitting ? "Submitting..." : "Submit UTR"}
-        </button>
-      </form>
+  const payCard = upiId ? (
+    <UpiPayPreview
+      upiId={upiId}
+      payeeName={payeeName || "Aarohan"}
+      amount={amount}
+      note={note}
+      instructions={instructions}
+    >
+      {utrForm}
+    </UpiPayPreview>
+  ) : (
+    <section className="bg-bg-2 border-line rounded-2 border p-3.5">
+      <p className="text-body font-bold">Payment details coming soon</p>
+      <p className="text-fg-2 text-body mt-1">The organising committee is still setting up UPI.</p>
     </section>
   );
+
+  if (payment?.status === "rejected") {
+    return (
+      <div className="mt-3 space-y-3">
+        <section aria-label="Payment rejected" className="bg-bg-2 border-line rounded-2 border p-3.5">
+          <p className="text-body font-bold">Payment rejected</p>
+          {payment.rejectionReason ? (
+            <p className="text-fg-2 text-body mt-1">Reason: {payment.rejectionReason}</p>
+          ) : null}
+          <p className="text-fg-3 text-caption mt-1">Pay again with the details below, then submit a new UTR.</p>
+        </section>
+        {payCard}
+      </div>
+    );
+  }
+
+  return <div className="mt-3">{payCard}</div>;
 }
 
 /** Participant dashboard: pass, per-event status, payment and starred matches. Reads only the signed-in user's rows. */
@@ -241,6 +261,8 @@ export function Dashboard() {
   const r = reg.data;
   const college = collegeBySlug(r.collegeId);
   const passCode = `AR3-${r.$id.slice(-6).toUpperCase()}`;
+  const paid = isPaymentVerifiedForCheckIn(payment.data?.status);
+  const gateReady = r.status === "approved" && paid;
   const starredEvents = (events.data ?? [])
     .filter((e) => starred.has(e.$id))
     .sort((a, b) => a.start.localeCompare(b.start));
@@ -274,8 +296,12 @@ export function Dashboard() {
             <>
               {qrToken ? (
                 <>
-                  <QrCode value={qrToken} size={150} />
-                  <p className="text-ink-2 text-caption mt-1.5">Show at the gate</p>
+                  <QrCode value={qrToken} size={150} label="Athlete pass QR" />
+                  <p className="text-ink-2 text-caption mt-1.5">
+                    {gateReady
+                      ? "Show at the gate"
+                      : "Pay below — gate entry needs a verified payment"}
+                  </p>
                 </>
               ) : qrError ? (
                 <div className="border-ink-2 text-ink-2 text-caption rounded-1 grid h-[150px] w-[150px] place-items-center border border-dashed p-3 text-center">
@@ -316,7 +342,7 @@ export function Dashboard() {
         </p>
       ) : null}
 
-      {r.status === "approved" && settings.data?.upiId ? (
+      {r.status === "approved" && settings.data ? (
         <PaymentSection
           regId={regId}
           payment={payment.data ?? null}

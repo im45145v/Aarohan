@@ -50,6 +50,8 @@ export default async function main({ req, res, error }: FnContext) {
         payeeName: settings.payeeName,
         amount: settings.amount,
         razorpayEnabled: settings.razorpayEnabled,
+        instructions: settings.instructions,
+        upiNote: settings.upiNote,
       },
       permissions: PAYMENT_ROW_PERMISSIONS,
     });
