@@ -1,0 +1,97 @@
+/* Aarohan 3.0 design tokens v0.2 (Ludo). Follows the Aarohan brand guidelines (02 Colour, 03 Typography).
+   Tailwind v4: paste the @theme block into app/globals.css after @import "tailwindcss".
+   The site is dark-first: Arena Charcoal is the background of every page. The Paper/Ink light version is for print only. */
+@theme {
+  /* Brand */
+  --color-charcoal: #212629;      /* Arena Charcoal: page background, about 60% of any screen */
+  --color-blue: #1557A0;          /* Court Blue: the one hero colour. White text on it (7.2:1) */
+  --color-green: #245F22;         /* Field Green: hero colour, or headings on Paper (6.7:1) */
+  --color-paper: #F2F0E8;         /* Paper: primary text on charcoal (13.4:1), print ground */
+  --color-gold: #B8913A;          /* Trophy Gold: prizes, results, winners only. Fine on charcoal (5.2:1). Never text on Paper */
+  --color-ink: #1A1E20;           /* Ink: text on Paper (14.7:1) and on gold or medal fills */
+  --color-ink-2: #4C5357;         /* secondary text on Paper (6.9:1) */
+  --color-white: #FFFFFF;
+
+  /* Motion ribbon: use only all five together, as streaks behind moving athletes and balls,
+     stripes and loaders. Never one colour alone as a fill, button, badge or text colour. */
+  --color-ribbon-red: #D0321F;
+  --color-ribbon-amber: #E3A21A;
+  --color-ribbon-green: #2F8F3A;
+  --color-ribbon-pink: #DE5D9C;
+  --color-ribbon-teal: #1F9A9A;
+
+  /* Dark UI surfaces derived from charcoal */
+  --color-charcoal-2: #2C3236;    /* cards, raised panels (Paper text 11.4:1) */
+  --color-charcoal-3: #363D42;    /* hover, pressed */
+  --color-line-dark: #3A4146;     /* hairlines on charcoal */
+  --color-text-2: #A7ADB1;        /* secondary text on charcoal (6.7:1) */
+  --color-text-3: #8E959A;        /* captions, meta on charcoal (5.0:1) */
+
+  /* Semantic */
+  --color-success: var(--color-green);
+  --color-danger: #B3261E;        /* errors only, not brand. White text (6.5:1) */
+  --color-focus: var(--color-paper);
+
+  /* Medals: fills with Ink text. Gold is Trophy Gold (5.7:1). Silver and bronze are derived. */
+  --color-medal-gold: var(--color-gold);
+  --color-medal-silver: #C3C7CB;  /* Ink 9.9:1 */
+  --color-medal-bronze: #C98A55;  /* Ink 5.8:1 */
+
+  /* Type: Anton shouts, Montserrat explains */
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;  /* single weight, uppercase, never under 20px, never paragraphs */
+  --font-body: "Montserrat", system-ui, sans-serif;              /* Regular 400 and Bold 700 only. No stretch, italic or outline */
+  --text-hero: 7.5rem;    --text-hero--line-height: 0.92;   /* 120 Anton */
+  --text-heading: 2.5rem; --text-heading--line-height: 1.0; /* 40 Anton */
+  --text-title: 1.625rem; --text-title--line-height: 1.1;   /* 26 Anton, titles and numerals */
+  --text-tagline: 1.125rem; --text-tagline--line-height: 1.4; /* 18 Montserrat 400 */
+  --text-body: 0.875rem;  --text-body--line-height: 1.6;    /* 14 Montserrat 400 */
+  --text-caption: 0.75rem; --text-caption--line-height: 1.4; /* 12 Montserrat */
+  --tracking-date: 0.12em;  /* date lockup, Montserrat 700 uppercase, e.g. DECEMBER 2026 */
+  /* Responsive: hero steps down to 64px under 640px. Anton floor stays 20px. Ordinals are <sup> (25<sup>th</sup>). Body left-aligned. */
+
+  /* Spacing, 4px base */
+  --spacing-1: 4px;  --spacing-2: 8px;  --spacing-3: 12px; --spacing-4: 16px;
+  --spacing-5: 24px; --spacing-6: 32px; --spacing-7: 48px; --spacing-8: 64px; --spacing-9: 96px;
+
+  /* Radius: squared and sporty */
+  --radius-1: 2px; --radius-2: 6px; --radius-3: 10px; --radius-4: 16px; --radius-full: 9999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --duration-1: 120ms; --duration-2: 200ms; --duration-3: 320ms;
+  --animate-live-pulse: live-pulse 1.6s ease-out infinite;
+  --animate-ribbon-load: ribbon-load 1.2s var(--ease-out) infinite;
+}
+
+@keyframes live-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(242,240,232,.5); }
+  70%  { box-shadow: 0 0 0 8px rgba(242,240,232,0); }
+  100% { box-shadow: 0 0 0 0 rgba(242,240,232,0); }
+}
+/* Loader: all five ribbon bars rise in sequence like a podium (ribbon used together, per guidelines). */
+@keyframes ribbon-load {
+  0%, 100% { transform: scaleY(.35); }
+  40%      { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --animate-live-pulse: none; --animate-ribbon-load: none; }
+}
+
+/* Reference components */
+/* LIVE badge: Paper chip with Ink text and a pulsing Ink dot, full ribbon underneath. No single ribbon colour alone. */
+.live-badge { position:relative; display:inline-flex; align-items:center; gap:6px; padding:3px 10px 5px;
+  border-radius:var(--radius-1); background:var(--color-paper); color:var(--color-ink);
+  font:700 var(--text-caption)/1.4 var(--font-body); letter-spacing:var(--tracking-date); text-transform:uppercase; overflow:hidden; }
+.live-badge::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--color-ink); animation:var(--animate-live-pulse); }
+.live-badge::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
+  background:linear-gradient(90deg,#D0321F 0 20%,#E3A21A 20% 40%,#2F8F3A 40% 60%,#DE5D9C 60% 80%,#1F9A9A 80%); }
+.ribbon-loader { display:inline-flex; gap:4px; height:28px; align-items:flex-end; }
+.ribbon-loader span { width:6px; height:100%; transform-origin:bottom; animation:var(--animate-ribbon-load); }
+.ribbon-loader span:nth-child(1){background:var(--color-ribbon-red)}
+.ribbon-loader span:nth-child(2){background:var(--color-ribbon-amber);animation-delay:.1s}
+.ribbon-loader span:nth-child(3){background:var(--color-ribbon-green);animation-delay:.2s}
+.ribbon-loader span:nth-child(4){background:var(--color-ribbon-pink);animation-delay:.3s}
+.ribbon-loader span:nth-child(5){background:var(--color-ribbon-teal);animation-delay:.4s}
+.btn-primary { background:var(--color-blue); color:var(--color-white); font:700 var(--text-body)/1 var(--font-body);
+  padding:12px 20px; border-radius:var(--radius-1); }
+:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
