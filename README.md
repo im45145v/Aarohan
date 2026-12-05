@@ -95,6 +95,28 @@ starts signed in (`admin@` sees staff menu, `pending@` shows a pending registrat
 
 `npm test` runs the registration-validation and medal-ranking unit tests.
 
+## Page visibility
+
+Admins decide who can see **Schedule**, **Medals** and **Venues**. Each page has one level:
+
+| Level        | Who can open it                    |
+| ------------ | ---------------------------------- |
+| Hidden       | admins only (default)              |
+| Staff        | admins and any `poc-*` team member |
+| Participants | any signed-in user                 |
+| Public       | everyone                           |
+
+A page the viewer can't see doesn't exist for them. It is missing from the tab bar, side menu, Home, Dashboard and sign-in links, and its URL (and subroutes) return the site's normal 404 with a real 404 status. Hidden routes are not prefetched, are left out of `sitemap.xml`, and any page that isn't public is `noindex`.
+
+- **One rule set:** `src/lib/visibility.ts` (`canView` and friends) drives every menu, link, bar and the proxy. `tests/visibility.test.ts` covers the matrix.
+- **404 gating:** `src/proxy.ts` rewrites gated URLs to a nonexistent path for viewers who can't see them. The viewer role comes from an httpOnly cookie (`aarohan_jwt`) that the browser keeps in sync through `/api/session`; the proxy verifies it against Appwrite and fails closed.
+- **Admin settings:** `/admin/settings` has one card per page and a single "Save visibility" button. Switching to Public asks for confirmation first.
+- **Server-side enforcement:** the `set-visibility` Function (admin only) writes the `settings/visibility` row and syncs table and row permissions for events, venues and results. The `visibility` row itself is readable by everyone (the levels are not secret).
+- **Seeding:** `npm run appwrite:visibility` seeds the row as all hidden if missing (never overwrites) and re-applies permissions from the stored levels.
+- **Deploying:** deploy `functions/set-visibility` like the other Functions (see `functions/README.md`). Until it is deployed, Save visibility only works in mock mode.
+- **Caveat:** `npm run appwrite:setup` skips permissions on visibility-managed tables. If you run it from a branch that predates this feature it resets them, so run `npm run appwrite:visibility` afterwards.
+- **Dev:** `NEXT_PUBLIC_DEV_VISIBILITY` (for example `timeline=public,medals=staff`) sets levels with fixtures on; unset means all public. Ignored in production.
+
 ## Appwrite setup and seed
 
 These scripts change the live Appwrite project. They read `.env.local`, refuse
