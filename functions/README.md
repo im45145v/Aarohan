@@ -6,6 +6,7 @@ are set as Function env vars in the Appwrite console. They are never in the repo
 never in Netlify and never `NEXT_PUBLIC_`.
 
 **QR_TOKEN_SECRET**: A random 32+ character string used to sign QR tokens. Generate with:
+
 ```bash
 openssl rand -base64 32
 ```
@@ -18,7 +19,7 @@ openssl rand -base64 32
 | `set-college-logo`       | POC can set only their own college's logo (team check server-side)                 |
 | `create-registration`    | Creates the signed-in user's registration with POC/admin read permissions          |
 | `set-visibility`         | Admin-only: saves page visibility and syncs events/venues/results read permissions |
-| `approve-registration`   | POC/admin approve or reject; writes only status and approvedBy                     |
+| `approve-registration`   | POC/admin approve or reject; emails the participant when status becomes approved   |
 | `submit-utr`             | Validates and records a 12-digit UTR; flags duplicates                             |
 | `review-payment`         | Admin-only: verifies or rejects a payment with reason                              |
 | `email-gateway-skeleton` | Planned UTR matching from UPI alert emails                                         |
@@ -28,6 +29,15 @@ openssl rand -base64 32
 
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
 accepts only `actor`, `action` and `paymentRef`.
+
+`approve-registration` emails the participant when a registration is approved
+or rejected. `review-payment` emails them when a payment is verified or
+rejected. The decision is saved even when the email cannot be sent
+(`emailSent: false`). Before mail can go out:
+
+- Enable one Messaging email provider (SMTP or another) and set its From address to `COMMITTEE_EMAIL`.
+- On `approve-registration` and `review-payment`, set `COMMITTEE_EMAIL` (reply-to) and `NEXT_PUBLIC_SITE_URL` (links point at `/dashboard` or `/register?edit=1`).
+- Give the function key `messages.write` and `users.read`. The execution's dynamic key is tried first, then `APPWRITE_API_KEY`.
 
 ## Building and Deploying
 

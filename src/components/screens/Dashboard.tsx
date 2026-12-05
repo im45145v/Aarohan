@@ -14,6 +14,7 @@ import {
 import type { EventRow, PaymentRow, PaymentSettings, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr, timeIST } from "@/lib/format";
+import { canUpdateRegistration } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
@@ -314,6 +315,17 @@ export function Dashboard() {
         ))}
         <Row label="Payment">{paymentPill(payment.data ?? null)}</Row>
       </ul>
+
+      {canUpdateRegistration(r.status) ? (
+        <p className="text-fg-2 text-body mt-3">
+          {r.status === "rejected"
+            ? "Update your details to send them back for review."
+            : "You can still correct your details before a POC reviews them."}{" "}
+          <Link href="/register?edit=1" className="text-fg font-bold underline">
+            Edit registration
+          </Link>
+        </p>
+      ) : null}
 
       {r.status === "approved" && settings.data?.upiId ? (
         <PaymentSection

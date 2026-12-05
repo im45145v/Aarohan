@@ -13,6 +13,7 @@ export class RegistrationError extends Error {
 
 const MESSAGES: Record<string, string> = {
   already_registered: "You've already registered. Check your dashboard.",
+  registration_locked: "This registration is already approved, so it can't be changed.",
   unauthenticated: "Your session ended. Sign in again.",
   invalid_name: "Enter your full name.",
   invalid_roll_no: "Enter your roll number.",
