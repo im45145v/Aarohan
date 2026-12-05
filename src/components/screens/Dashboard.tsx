@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { collegeBySlug } from "@/data/colleges";
 import { sportShortLabel } from "@/data/sports";
 import {
@@ -20,6 +20,7 @@ import { useStarred } from "@/lib/useStarred";
 import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { QrCode } from "./QrCode";
+import { generateQrToken } from "@/lib/appwrite/check-in";
 
 function registrationPill(status: RegistrationRow["status"]) {
   if (status === "approved") return <StatusPill tone="good">Approved</StatusPill>;
@@ -57,6 +58,20 @@ export function Dashboard() {
   );
   const starred = useStarred();
 
+  // Fetch QR token for approved registrations
+  const [qrToken, setQrToken] = useState<string | null>(null);
+  const [qrLoading, setQrLoading] = useState(false);
+
+  useEffect(() => {
+    if (reg.data?.status === "approved" && !qrToken && !qrLoading) {
+      setQrLoading(true);
+      generateQrToken()
+        .then((token) => setQrToken(token))
+        .catch((err) => console.error("Failed to generate QR token:", err))
+        .finally(() => setQrLoading(false));
+    }
+  }, [reg.data?.status, qrToken, qrLoading]);
+
   if (reg.loading) return <SlashLoader />;
   if (reg.error) {
     return (
@@ -86,6 +101,13 @@ export function Dashboard() {
     (venues.data ?? []).find((v) => v.slug === id || v.$id === id)?.name;
   const paid = payment.data?.status === "verified" || payment.data?.status === "submitted";
 
+  // Show check-in status if checked in
+  const checkedInStatus = r.checkedIn ? (
+    <p className="text-ink-2 text-caption mt-1">
+      ✓ Checked in {r.checkedInAt ? `on ${new Date(r.checkedInAt).toLocaleDateString()}` : ""}
+    </p>
+  ) : null;
+
   return (
     <div>
       <section
@@ -100,14 +122,27 @@ export function Dashboard() {
             <p className="text-ink-2 text-caption">
               {college?.name ?? r.collegeId} · {passCode}
             </p>
+            {checkedInStatus}
           </div>
           <SlashMark />
         </div>
         <div className="grid place-items-center pt-1.5 pb-3.5">
           {r.status === "approved" ? (
             <>
-              <QrCode value={passCode} size={150} />
-              <p className="text-ink-2 text-caption mt-1.5">Show at the gate</p>
+              {qrToken ? (
+                <>
+                  <QrCode value={qrToken} size={150} />
+                  <p className="text-ink-2 text-caption mt-1.5">Show at the gate</p>
+                </>
+              ) : qrLoading ? (
+                <div className="grid h-[150px] w-[150px] place-items-center">
+                  <SlashLoader />
+                </div>
+              ) : (
+                <div className="border-ink-2 text-ink-2 text-caption rounded-1 grid h-[150px] w-[150px] place-items-center border border-dashed p-3 text-center">
+                  Failed to load QR code
+                </div>
+              )}
             </>
           ) : (
             <div className="border-ink-2 text-ink-2 text-caption rounded-1 grid h-[150px] w-[150px] place-items-center border border-dashed p-3 text-center">

@@ -121,6 +121,10 @@ export const SCHEMA: TableDef[] = [
       { type: "boolean", key: "overrideFeeWaived", default: false },
       { type: "varchar", key: "overrideNote", size: 256 },
       { type: "datetime", key: "createdAt", required: true },
+      // Check-in tracking at the venue gate
+      { type: "boolean", key: "checkedIn", default: false },
+      { type: "datetime", key: "checkedInAt" },
+      { type: "varchar", key: "checkedInBy", size: 64 },
       // Teams are on hold. Reserved so a future `teams` table can link rows. Nullable.
       { type: "varchar", key: "teamId", size: 64 },
     ],

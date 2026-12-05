@@ -38,6 +38,7 @@ export function buildMainMenu(opts: { ready: boolean; role: ViewerRole; visibili
 }
 
 const STAFF_ITEMS: NavItem[] = [
+  { href: "/admin/check-in", label: "Check-in", audience: "staff" },
   { href: "/admin/results", label: "Results", audience: "admin" },
   { href: "/admin/payments", label: "Payments", audience: "admin" },
   { href: "/poc", label: "POC approvals", audience: "staff" },

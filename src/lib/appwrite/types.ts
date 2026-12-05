@@ -57,6 +57,9 @@ export interface RegistrationRow extends BaseRow {
   collegeId: string;
   sports: string[];
   status: RegistrationStatus;
+  checkedIn?: boolean;
+  checkedInAt?: string | null;
+  checkedInBy?: string | null;
 }
 
 export type PaymentStatus = "pending" | "submitted" | "verified" | "failed" | "refunded";

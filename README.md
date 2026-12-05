@@ -20,7 +20,8 @@ Appwrite Cloud (sgp)
    ├─ Storage: college-logos (png/jpg/webp, 2 MB)
    └─ Functions (node-appwrite, secrets in Function env):
         razorpay-create-order, razorpay-verify, razorpay-webhook,
-        set-college-logo, email-gateway-skeleton
+        set-college-logo, email-gateway-skeleton, generate-qr-token,
+        verify-qr-token, mark-check-in
 ```
 
 | Path                    | What                                                                                                                                                                               |
@@ -197,6 +198,21 @@ The sports list is the 15 official registration-form entries in
 `src/data/sports.ts` (Athletics is one combined Men & Women entry). IIM Ranchi
 is marked `isHost` in the colleges table and its students can register; all
 five IIMs appear in the registration dropdown.
+
+## Check-in
+
+The `/admin/check-in` page (staff only: admins and all POCs) scans QR passes at
+the venue gate. The QR holds a signed opaque token (not personal details) that
+encodes only the registration ID. The scanner:
+- Opens the phone camera via html5-qrcode
+- Verifies the token server-side (`verify-qr-token` Function)
+- Shows name, college, sports, registration status and payment status
+- Displays a big green result when approved + paid, red otherwise
+- Marks the participant as checked in (`mark-check-in` Function)
+
+Tokens are signed with HMAC-SHA256 using `QR_TOKEN_SECRET` (Function env var).
+The Dashboard fetches its token from `generate-qr-token` (authenticated call).
+`registrations.checkedIn`, `checkedInAt` and `checkedInBy` track gate entry.
 
 ## Brand
 
