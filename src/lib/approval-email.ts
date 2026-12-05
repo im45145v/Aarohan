@@ -29,11 +29,17 @@ export function approvalReplyToName(): string {
   return `${FEST.host} Sports Committee`;
 }
 
-/** `https://host/dashboard`, or "" when the site URL is missing or not http(s). */
-export function dashboardUrlFromSite(siteUrl: string): string {
+/** An absolute site URL, or "" when the site URL is missing or not http(s). */
+export function pageUrlFromSite(siteUrl: string, path: string): string {
   const base = siteUrl.trim().replace(/\/+$/, "");
   if (!/^https?:\/\//i.test(base)) return "";
-  return `${base}/dashboard`;
+  if (!path.startsWith("/") || path.startsWith("//")) return "";
+  return `${base}${path}`;
+}
+
+/** `https://host/dashboard`, or "" when the site URL is missing or not http(s). */
+export function dashboardUrlFromSite(siteUrl: string): string {
+  return pageUrlFromSite(siteUrl, "/dashboard");
 }
 
 function oneLine(value: string): string {

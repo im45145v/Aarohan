@@ -10,6 +10,7 @@ import { DATABASE_ID, TABLES } from "@/lib/appwrite/ids";
 import { approvalErrorMessage, approveOrRejectRegistration } from "@/lib/appwrite/poc";
 import type { CollegeRow, PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
 import { approvalResultNotice } from "@/lib/approval-email";
+import { rejectionEmailNotice } from "@/lib/participant-email";
 import { Query } from "appwrite";
 import { Download, ExternalLink } from "lucide-react";
 import Link from "next/link";
@@ -113,7 +114,11 @@ export function AdminHome() {
     setNotice("");
     try {
       const result = await approveOrRejectRegistration(registrationId, newStatus);
-      if (newStatus === "approved") setNotice(approvalResultNotice(result.emailSent));
+      setNotice(
+        newStatus === "approved"
+          ? approvalResultNotice(result.emailSent)
+          : rejectionEmailNotice(result.emailSent),
+      );
       await loadData();
     } catch (err) {
       console.error("Approval failed:", err);

@@ -161,6 +161,10 @@ then remove the placeholder member and user.
   only, written through `functions/_shared/log-payment-event.ts`.
 - `payments.utr` has a unique index, so the same UTR can't be claimed twice
   (null UTRs on Razorpay rows don't collide).
+- When an admin verifies or rejects a payment, `review-payment` emails the
+  participant. A rejection includes the reason and a link to submit a new UTR.
+  The review is kept if the email cannot be sent. The function needs the same
+  Messaging provider, `COMMITTEE_EMAIL` and `NEXT_PUBLIC_SITE_URL`.
 
 ## Privacy rules (DPDP Act)
 
@@ -188,11 +192,17 @@ ones (`gender` on each entry in `src/data/sports.ts`: men | women | open).
 Changing gender unticks events that no longer fit. The `create-registration`
 Function re-validates everything: required fields, phone format, a non-empty
 sports list, every sport allowed for the gender, an email matching the session
-user, and a valid college. When a POC or admin approves the registration, the
-`approve-registration` Function emails that address. The message says the
-registration is approved and links to `/dashboard` for the QR pass and payment. It needs an enabled Appwrite Messaging email provider (From address
+user, and a valid college. While a registration is pending or rejected, the
+participant can correct it from the dashboard (`/register?edit=1`). Saving a
+rejected registration sends it back to pending. An approved registration cannot
+be changed.
+
+When a POC or admin approves or rejects the registration, the
+`approve-registration` Function emails that address. Approval links to
+`/dashboard` for the QR pass and payment. Rejection links back to the form.
+Both need an enabled Appwrite Messaging email provider (From address
 `COMMITTEE_EMAIL`) plus `COMMITTEE_EMAIL` and `NEXT_PUBLIC_SITE_URL` on the
-function. A mail failure leaves the approval in place and tells the POC.
+function. A mail failure leaves the decision in place and tells the staff member.
 
 Everyone registers **individually** for every event, including the Team
 sports (Chess, Lawn Tennis, Table Tennis). **Teams are on hold**: there is no

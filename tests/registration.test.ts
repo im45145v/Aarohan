@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { COLLEGES } from "@/data/colleges";
 import { SPORT_EVENTS, SPORT_EVENT_IDS, isSportAllowed, sportsForGender } from "@/data/sports";
 import { registrationPermissions } from "@/lib/appwrite/permissions";
-import { normalizePhone, validateRegistrationInput } from "@/lib/registration";
+import { canUpdateRegistration, normalizePhone, validateRegistrationInput } from "@/lib/registration";
 
 const good = {
   name: "Test Participant",
@@ -84,6 +84,13 @@ test("a sport outside the gender's list is rejected server-side", () => {
   assert.equal(err({ gender: "male", sports: ["futsal-women", "chess"] }), "sport_not_allowed_for_gender");
   assert.ok(isSportAllowed("athletics", "male") && isSportAllowed("athletics", "female"));
   assert.equal(err({ gender: "male", sports: ["cricket-men", "chess"] }), "ok");
+});
+
+test("a registration can be corrected until it is approved", () => {
+  assert.equal(canUpdateRegistration("pending"), true);
+  assert.equal(canUpdateRegistration("rejected"), true);
+  assert.equal(canUpdateRegistration("approved"), false);
+  assert.equal(canUpdateRegistration(undefined), false);
 });
 
 test("registration permissions: user read, college POC team read, admins; no user write", () => {

@@ -1,31 +1,17 @@
 /**
- * Sends the approval email through Appwrite Messaging.
- * A missing provider or a key without messages.write must not undo the approval.
+ * Registration status emails. A mail failure must not undo the status change.
  */
-import { Client, ID, Messaging, Users } from "node-appwrite";
+import type { Client } from "node-appwrite";
 import { approvalEmailMessage, dashboardUrlFromSite } from "../../../src/lib/approval-email";
+import { rejectionEmail, registerEditUrlFromSite } from "../../../src/lib/participant-email";
+import { deliverParticipantEmail, participantName } from "../../_shared/send-participant-email";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function statusCode(error: unknown): number | undefined {
-  return (error as { code?: number }).code;
+function committeeEmail(): string {
+  return process.env.COMMITTEE_EMAIL ?? "";
 }
 
-function isPermissionError(error: unknown): boolean {
-  const code = statusCode(error);
-  return code === 401 || code === 403;
-}
-
-async function participantName(clients: Client[], userId: string): Promise<string> {
-  for (const client of clients) {
-    try {
-      const account = await new Users(client).get({ userId });
-      return account.name ?? "";
-    } catch {
-      /* try the next key */
-    }
-  }
-  return "";
+function siteUrl(): string {
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "";
 }
 
 export async function sendApprovalEmail(
@@ -38,43 +24,45 @@ export async function sendApprovalEmail(
   },
   logError: (message: string) => void,
 ): Promise<boolean> {
-  const to = typeof details.email === "string" ? details.email.trim() : "";
-  if (!EMAIL_PATTERN.test(to)) {
-    logError("Approval email skipped: registration has no usable email address");
-    return false;
-  }
-
   const sports = Array.isArray(details.sports)
     ? details.sports.filter((sport): sport is string => typeof sport === "string")
     : [];
-  const message = approvalEmailMessage(
+  const name = await participantName(clients, details.userId);
+  const committee = committeeEmail();
+  const built = approvalEmailMessage(
     {
-      name: await participantName(clients, details.userId),
+      name,
       collegeName: details.collegeName,
       sports,
-      dashboardUrl: dashboardUrlFromSite(process.env.NEXT_PUBLIC_SITE_URL ?? ""),
-      committeeEmail: process.env.COMMITTEE_EMAIL ?? "",
+      dashboardUrl: dashboardUrlFromSite(siteUrl()),
+      committeeEmail: committee,
     },
-    to,
-    ID.unique(),
+    typeof details.email === "string" ? details.email : "",
+    "pending",
   );
+  return deliverParticipantEmail(
+    clients,
+    details.email,
+    {
+      subject: built.subject,
+      content: built.content,
+      replyToEmail: built.replyToEmail,
+      replyToName: built.replyToName,
+    },
+    logError,
+    "Approval email",
+  );
+}
 
-  let denied = false;
-  for (const client of clients) {
-    try {
-      await new Messaging(client).createEmail(message);
-      return true;
-    } catch (error) {
-      if (isPermissionError(error)) {
-        denied = true;
-        continue;
-      }
-      const code = statusCode(error);
-      logError(`Approval email failed${code ? ` (${code})` : ""}`);
-      return false;
-    }
-  }
-
-  logError(denied ? "Approval email failed (403)" : "Approval email failed");
-  return false;
+export async function sendRejectionEmail(
+  clients: Client[],
+  details: { userId: string; email: unknown },
+  logError: (message: string) => void,
+): Promise<boolean> {
+  const message = rejectionEmail({
+    name: await participantName(clients, details.userId),
+    linkUrl: registerEditUrlFromSite(siteUrl()),
+    committeeEmail: committeeEmail(),
+  });
+  return deliverParticipantEmail(clients, details.email, message, logError, "Rejection email");
 }

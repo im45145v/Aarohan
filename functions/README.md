@@ -30,12 +30,13 @@ openssl rand -base64 32
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
 accepts only `actor`, `action` and `paymentRef`.
 
-`approve-registration` sends the approval email through Appwrite Messaging.
-The approval is saved even when the email cannot be sent (`emailSent: false`).
-Before mail can go out:
+`approve-registration` emails the participant when a registration is approved
+or rejected. `review-payment` emails them when a payment is verified or
+rejected. The decision is saved even when the email cannot be sent
+(`emailSent: false`). Before mail can go out:
 
 - Enable one Messaging email provider (SMTP or another) and set its From address to `COMMITTEE_EMAIL`.
-- On the function, set `COMMITTEE_EMAIL` (reply-to) and `NEXT_PUBLIC_SITE_URL` (the link in the email points at `/dashboard`).
+- On `approve-registration` and `review-payment`, set `COMMITTEE_EMAIL` (reply-to) and `NEXT_PUBLIC_SITE_URL` (links point at `/dashboard` or `/register?edit=1`).
 - Give the function key `messages.write` and `users.read`. The execution's dynamic key is tried first, then `APPWRITE_API_KEY`.
 
 ## Building and Deploying

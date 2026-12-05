@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, Lock } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { publicConfig } from "@/config/env";
@@ -9,23 +8,23 @@ import { COLLEGES } from "@/data/colleges";
 import { sportsForGender, sportShortLabel } from "@/data/sports";
 import { fetchMyRegistration } from "@/lib/appwrite/data";
 import { registrationMessage, submitRegistration } from "@/lib/appwrite/register";
+import type { RegistrationRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr } from "@/lib/format";
-import { GENDER_VALUES, normalizePhone, type GenderValue } from "@/lib/registration";
+import { canUpdateRegistration, GENDER_VALUES, normalizePhone, type GenderValue } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { SlashLoader } from "@/components/Wordmark";
 import { SignInPanel } from "@/components/SignInPanel";
 import { PhotoHead } from "@/components/PhotoHead";
 import { PHOTO_ATHLETICS } from "@/data/placeholders";
-import { EmptyState } from "@/components/ui";
 
 const GENDER_LABEL: Record<GenderValue, string> = { male: "Male", female: "Female" };
 
 /** Photo header on top, then whatever the page needs under it. */
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-[640px]">
-      <PhotoHead photo={PHOTO_ATHLETICS} eyebrow="Aarohan 3.0 · 25 to 27 Dec" title="Register" />
+      <PhotoHead photo={PHOTO_ATHLETICS} eyebrow="Aarohan 3.0 · 25 to 27 Dec" title={title} />
       <div className="-mt-[34px]">{children}</div>
     </div>
   );
@@ -35,6 +34,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 export function RegisterFlow() {
   const { status, roles, user } = useAuth();
   const router = useRouter();
+  const editing = useSearchParams().get("edit") === "1";
   const userId = status === "user" ? (user?.id ?? "") : "";
   const existing = useResource(
     useCallback(() => (userId ? fetchMyRegistration(userId) : Promise.resolve(null)), [userId]),
@@ -48,15 +48,15 @@ export function RegisterFlow() {
       router.replace("/admin");
     } else if (roles.isStaff) {
       router.replace("/poc");
-    } else if (existing.data) {
+    } else if (existing.data && !(editing && canUpdateRegistration(existing.data.status))) {
       router.replace("/dashboard");
     }
-  }, [status, roles.isAdmin, roles.isStaff, existing.loading, existing.data, router]);
+  }, [status, roles.isAdmin, roles.isStaff, existing.loading, existing.data, editing, router]);
 
   if (status === "loading") return <SlashLoader />;
   if (status === "guest") {
     return (
-      <Frame>
+      <Frame title="Register">
         <div className="form-card glass">
           <h2 className="d mb-2" style={{ fontSize: 26 }}>
             Sign in to continue
@@ -72,7 +72,7 @@ export function RegisterFlow() {
 
   if (existing.loading) {
     return (
-      <Frame>
+      <Frame title="Register">
         <div className="form-card glass">
           <SlashLoader />
         </div>
@@ -80,20 +80,26 @@ export function RegisterFlow() {
     );
   }
 
+  if (editing && existing.data && canUpdateRegistration(existing.data.status)) {
+    return <RegisterForm initial={existing.data} editing />;
+  }
+  if (existing.data) return <SlashLoader />;
   return <RegisterForm />;
 }
 
-function RegisterForm() {
+function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow; editing?: boolean }) {
   const { user, setDisplayName } = useAuth();
   const router = useRouter();
   const email = user?.email ?? "";
 
   const [name, setName] = useState(user?.name ?? "");
-  const [rollNo, setRollNo] = useState("");
-  const [phone, setPhone] = useState("");
-  const [college, setCollege] = useState("");
-  const [gender, setGender] = useState<GenderValue | "">("");
-  const [sports, setSports] = useState<string[]>([]);
+  const [rollNo, setRollNo] = useState(initial?.rollNo ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? "");
+  const [college, setCollege] = useState(initial?.collegeId ?? "");
+  const [gender, setGender] = useState<GenderValue | "">(
+    initial?.gender === "male" || initial?.gender === "female" ? initial.gender : "",
+  );
+  const [sports, setSports] = useState<string[]>(initial?.sports ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -140,8 +146,15 @@ function RegisterForm() {
   const mb = "mb-3";
   return (
     <form onSubmit={onSubmit} noValidate>
-      <Frame>
+      <Frame title={editing ? "Update" : "Register"}>
         <div className="form-card glass">
+          {editing ? (
+            <p className="text-fg-2 text-body mb-4">
+              {initial?.status === "rejected"
+                ? "Saving sends this back to your POC for review."
+                : "You can change this until a POC approves it."}
+            </p>
+          ) : null}
           <div className={mb}>
             <label htmlFor="name" className="f-label">
               Name
@@ -308,7 +321,7 @@ function RegisterForm() {
           </p>
         </div>
         <button type="submit" disabled={busy} className="btn btn-primary flex-1">
-          {busy ? "Saving…" : "Continue to payment"}
+          {busy ? "Saving…" : editing ? "Save changes" : "Continue to payment"}
         </button>
       </div>
     </form>

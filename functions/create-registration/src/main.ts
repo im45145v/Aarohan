@@ -13,7 +13,8 @@
  * - gives the row read for the participant, their college's POC team and
  *   admins, update for admins only (src/lib/appwrite/permissions.ts)
  * - saves the validated name on the user account
- * - relies on the unique index on userId so a second submit returns 409
+ * - updates the row when it is still pending or rejected (a rejection goes
+ *   back to pending). An approved registration returns 409.
  *
  * Deploy as Function ID "create-registration" (REGISTER_FUNCTION_ID), runtime
  * Node, execute access "users", env APPWRITE_API_KEY with databases/tables rows
@@ -22,7 +23,7 @@
 import { ID, Query, TablesDB, Users } from "node-appwrite";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 import { registrationPermissions } from "../../../src/lib/appwrite/permissions";
-import { validateRegistrationInput } from "../../../src/lib/registration";
+import { canUpdateRegistration, validateRegistrationInput } from "../../../src/lib/registration";
 import { functionClient } from "../../_shared/appwrite";
 import type { FnContext } from "../../_shared/types";
 
@@ -48,7 +49,30 @@ export default async function main({ req, res, error }: FnContext) {
       tableId: TABLES.registrations,
       queries: [Query.equal("userId", userId), Query.limit(1)],
     });
-    if (existing.rows.length > 0) return res.json({ ok: false, error: "already_registered" }, 409);
+    if (existing.rows.length > 0) {
+      const current = existing.rows[0];
+      if (!canUpdateRegistration(current.status)) {
+        return res.json({ ok: false, error: "registration_locked" }, 409);
+      }
+      await db.updateRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLES.registrations,
+        rowId: current.$id,
+        data: {
+          collegeId: input.collegeId,
+          rollNo: input.rollNo,
+          phone: input.phone,
+          email: account.email,
+          gender: input.gender,
+          sports: input.sports,
+          status: "pending",
+          approvedBy: null,
+        },
+        permissions: registrationPermissions(userId, input.collegeId),
+      });
+      if (account.name !== input.name) await users.updateName({ userId, name: input.name });
+      return res.json({ ok: true, id: current.$id });
+    }
 
     const row = await db.createRow({
       databaseId: DATABASE_ID,

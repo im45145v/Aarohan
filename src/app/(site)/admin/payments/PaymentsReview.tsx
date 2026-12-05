@@ -7,6 +7,7 @@ import { getAppwrite } from "@/lib/appwrite/client";
 import { DATABASE_ID, TABLES } from "@/lib/appwrite/ids";
 import type { PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
 import { formatInr } from "@/lib/format";
+import { paymentEmailNotice } from "@/lib/participant-email";
 import { SlashLoader } from "@/components/Wordmark";
 import { EmptyState, StatusPill } from "@/components/ui";
 
@@ -23,6 +24,7 @@ export function PaymentsReview() {
   const [activeTab, setActiveTab] = useState<FilterTab>("pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
   const loadPayments = async () => {
     setLoading(true);
@@ -95,12 +97,13 @@ export function PaymentsReview() {
         body: JSON.stringify({ paymentId, action, reason }),
       });
 
+      const data = (await res.json()) as { error?: string; emailSent?: unknown };
       if (!res.ok) {
-        const data = await res.json();
         alert(`Error: ${data.error || "Failed to update payment"}`);
         return;
       }
 
+      setNotice(paymentEmailNotice(action, typeof data.emailSent === "boolean" ? data.emailSent : null));
       await loadPayments();
     } catch {
       alert("Network error. Please try again.");
@@ -167,6 +170,12 @@ export function PaymentsReview() {
 
   return (
     <div>
+      {notice ? (
+        <div className="bg-bg-2 border-line rounded-2 mb-4 border p-3.5">
+          <p className="text-body">{notice}</p>
+        </div>
+      ) : null}
+
       {pendingCount > 0 && (
         <div className="bg-gold text-ink rounded-2 mb-4 p-3.5">
           <p className="font-bold">
@@ -207,8 +216,7 @@ export function PaymentsReview() {
         <div className="space-y-3">
           {displayPayments.map((p) => {
             const college = collegeBySlug(p.registration?.collegeId ?? "");
-            const isDuplicate =
-              activeTab === "duplicate" && (utrGroups.get(p.utr ?? "")?.length ?? 0) > 1;
+            const isDuplicate = activeTab === "duplicate" && (utrGroups.get(p.utr ?? "")?.length ?? 0) > 1;
 
             return (
               <div
@@ -230,21 +238,17 @@ export function PaymentsReview() {
                       </p>
                     )}
                     {p.status === "rejected" && p.rejectionReason && (
-                      <p className="text-caption mt-1 text-red-500">
-                        Rejected: {p.rejectionReason}
-                      </p>
+                      <p className="text-caption mt-1 text-red-500">Rejected: {p.rejectionReason}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    {paymentPill(p.status)}
-                  </div>
+                  <div className="flex items-center gap-2">{paymentPill(p.status)}</div>
                 </div>
 
                 {isDuplicate && (
                   <div className="bg-gold/10 border-gold rounded-1 mt-3 border p-2">
                     <p className="text-caption text-ink font-bold">
-                      ⚠️ Duplicate: {(utrGroups.get(p.utr ?? "")?.length ?? 0) - 1} other
-                      payment(s) use this UTR
+                      ⚠️ Duplicate: {(utrGroups.get(p.utr ?? "")?.length ?? 0) - 1} other payment(s) use this
+                      UTR
                     </p>
                   </div>
                 )}

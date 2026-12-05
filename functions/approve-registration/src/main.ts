@@ -8,28 +8,24 @@
  * - allows the call only if the caller is in `poc-<slug>` or in `admins`
  * - writes only `status` (approved | rejected) and `approvedBy` (the caller's
  *   user ID). No other attributes may change here.
- * - when status changes to approved, emails the participant through Appwrite
- *   Messaging. A mail failure does not undo the approval; the response then
- *   has `emailSent: false`.
+ * - when status changes to approved or rejected, emails the participant.
+ *   A mail failure does not undo the decision; the response then has
+ *   `emailSent: false`.
  *
  * Env (Function only): APPWRITE_API_KEY (scopes include messages.write and
  * users.read), COMMITTEE_EMAIL (reply-to), NEXT_PUBLIC_SITE_URL (dashboard
  * link). The project also needs one enabled Messaging email provider whose
  * From address is COMMITTEE_EMAIL.
  */
-import { TablesDB, Teams, type Client } from "node-appwrite";
+import { TablesDB, Teams } from "node-appwrite";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 import { shouldEmailApproval } from "../../../src/lib/approval-email";
+import { shouldEmailRejection } from "../../../src/lib/participant-email";
 import { ADMINS_TEAM_ID, collegeBySlug, pocTeamId } from "../../../src/data/colleges";
 import { functionClient } from "../../_shared/appwrite";
+import { mailClients } from "../../_shared/send-participant-email";
 import type { FnContext } from "../../_shared/types";
-import { sendApprovalEmail } from "./send-approval-email";
-
-/** Dynamic key first, then the function API key, so messages.write on either one can send. */
-function mailClients(dynamicKey: string | undefined, primary: Client): Client[] {
-  if (!dynamicKey || !process.env.APPWRITE_API_KEY) return [primary];
-  return [primary, functionClient()];
-}
+import { sendApprovalEmail, sendRejectionEmail } from "./send-approval-email";
 
 type ApprovalStatus = "approved" | "rejected";
 
@@ -116,24 +112,26 @@ export default async function main({ req, res, error }: FnContext) {
       },
     });
 
-    if (!shouldEmailApproval(previousStatus, status)) {
-      return res.json({ ok: true, registrationId, status });
-    }
-
+    const clients = mailClients(dynamicKey, client);
+    const recipient = {
+      userId: String(registration.userId ?? ""),
+      email: registration.email,
+    };
     let emailSent = false;
     try {
-      emailSent = await sendApprovalEmail(
-        mailClients(dynamicKey, client),
-        {
-          userId: String(registration.userId ?? ""),
-          email: registration.email,
-          collegeName: college.name,
-          sports: registration.sports,
-        },
-        (message) => error(message),
-      );
+      if (shouldEmailApproval(previousStatus, status)) {
+        emailSent = await sendApprovalEmail(
+          clients,
+          { ...recipient, collegeName: college.name, sports: registration.sports },
+          (message) => error(message),
+        );
+      } else if (shouldEmailRejection(previousStatus, status)) {
+        emailSent = await sendRejectionEmail(clients, recipient, (message) => error(message));
+      } else {
+        return res.json({ ok: true, registrationId, status });
+      }
     } catch {
-      error("Approval email failed");
+      error("Registration email failed");
     }
 
     return res.json({ ok: true, registrationId, status, emailSent });

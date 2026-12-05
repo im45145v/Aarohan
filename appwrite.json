@@ -95,6 +95,19 @@
       "variables": {
         "APPWRITE_API_KEY": ""
       }
+    },
+    {
+      "$id": "review-payment",
+      "name": "review-payment",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/review-payment",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "COMMITTEE_EMAIL": "",
+        "NEXT_PUBLIC_SITE_URL": ""
+      }
     }
   ]
 }

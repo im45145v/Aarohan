@@ -17,6 +17,7 @@ import {
   approvalErrorMessage,
 } from "@/lib/appwrite/poc";
 import { approvalResultNotice } from "@/lib/approval-email";
+import { rejectionEmailNotice } from "@/lib/participant-email";
 import { logoUploadMessage, uploadCollegeLogo } from "@/lib/appwrite/set-college-logo";
 import type { RegistrationStatus, PaymentStatus } from "@/lib/appwrite/types";
 
@@ -86,7 +87,8 @@ export function PocHome() {
     setError("");
     setNotice("");
     try {
-      await approveOrRejectRegistration(registrationId, "rejected");
+      const result = await approveOrRejectRegistration(registrationId, "rejected");
+      setNotice(rejectionEmailNotice(result.emailSent));
       registrations.reload();
     } catch (e) {
       setError(approvalErrorMessage(e));

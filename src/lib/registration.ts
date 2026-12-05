@@ -37,6 +37,11 @@ export function normalizePhone(raw: string): string | null {
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+/** A participant can correct a registration until a POC approves it. Saving a rejection sends it back to pending. */
+export function canUpdateRegistration(status: unknown): boolean {
+  return status === "pending" || status === "rejected";
+}
+
 export function validateRegistrationInput(raw: unknown): ValidationResult {
   if (typeof raw !== "object" || raw === null) return { ok: false, error: "invalid_body", field: "body" };
   const r = raw as Record<string, unknown>;
