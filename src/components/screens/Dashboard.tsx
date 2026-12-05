@@ -60,17 +60,27 @@ export function Dashboard() {
 
   // Fetch QR token for approved registrations
   const [qrToken, setQrToken] = useState<string | null>(null);
-  const [qrLoading, setQrLoading] = useState(false);
+  const [qrError, setQrError] = useState(false);
 
   useEffect(() => {
-    if (reg.data?.status === "approved" && !qrToken && !qrLoading) {
-      setQrLoading(true);
-      generateQrToken()
-        .then((token) => setQrToken(token))
-        .catch((err) => console.error("Failed to generate QR token:", err))
-        .finally(() => setQrLoading(false));
-    }
-  }, [reg.data?.status, qrToken, qrLoading]);
+    if (reg.data?.status !== "approved") return;
+    if (qrToken || qrError) return;
+
+    let cancelled = false;
+
+    generateQrToken()
+      .then((token) => {
+        if (!cancelled) setQrToken(token);
+      })
+      .catch((err) => {
+        console.error("Failed to generate QR token:", err);
+        if (!cancelled) setQrError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reg.data?.status, qrToken, qrError]);
 
   if (reg.loading) return <SlashLoader />;
   if (reg.error) {
@@ -134,13 +144,13 @@ export function Dashboard() {
                   <QrCode value={qrToken} size={150} />
                   <p className="text-ink-2 text-caption mt-1.5">Show at the gate</p>
                 </>
-              ) : qrLoading ? (
-                <div className="grid h-[150px] w-[150px] place-items-center">
-                  <SlashLoader />
-                </div>
-              ) : (
+              ) : qrError ? (
                 <div className="border-ink-2 text-ink-2 text-caption rounded-1 grid h-[150px] w-[150px] place-items-center border border-dashed p-3 text-center">
                   Failed to load QR code
+                </div>
+              ) : (
+                <div className="grid h-[150px] w-[150px] place-items-center">
+                  <SlashLoader />
                 </div>
               )}
             </>

@@ -3,12 +3,12 @@
  * POST { registrationId: string }
  * Returns: { success: true, checkedInAt: string } | { success: false, error: string }
  */
-import { Client, TablesDB, Users } from "node-appwrite";
+import { Client, TablesDB } from "node-appwrite";
 import type { FnContext } from "../../_shared/types";
 import { fnEnv } from "../../_shared/types";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 
-export default async function (ctx: FnContext) {
+async function main(ctx: FnContext) {
   const { req, res, log, error: logError } = ctx;
 
   if (req.method !== "POST") {
@@ -104,3 +104,5 @@ export default async function (ctx: FnContext) {
     return res.json({ success: false, error: "Failed to mark check-in" }, 500);
   }
 }
+
+export default main;

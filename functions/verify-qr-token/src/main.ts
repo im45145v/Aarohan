@@ -3,11 +3,11 @@
  * POST { token: string }
  * Returns: { valid: true, registration: {...}, payment: {...} } | { valid: false, error: string }
  */
-import { Client, Permission, Query, Role, TablesDB, Users } from "node-appwrite";
+import { Client, Query, TablesDB, Users } from "node-appwrite";
 import { createHmac } from "crypto";
 import type { FnContext } from "../../_shared/types";
 import { fnEnv } from "../../_shared/types";
-import { COLLEGES, pocTeamId } from "../../../src/data/colleges";
+import { COLLEGES } from "../../../src/data/colleges";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 
 interface TokenPayload {
@@ -33,8 +33,8 @@ function verifyToken(token: string, secret: string): TokenPayload | null {
   }
 }
 
-export default async function (ctx: FnContext) {
-  const { req, res, log, error: logError } = ctx;
+async function main(ctx: FnContext) {
+  const { req, res, error: logError } = ctx;
 
   if (req.method !== "POST") {
     return res.json({ error: "Method not allowed" }, 405);
@@ -73,7 +73,6 @@ export default async function (ctx: FnContext) {
     .setJWT(jwt);
 
   try {
-    const account = await new (await import("node-appwrite")).Account(userClient).get();
     const teamsList = await new (await import("node-appwrite")).Teams(userClient).list();
     const teamIds = teamsList.teams.map((t) => t.$id);
 
@@ -150,3 +149,5 @@ export default async function (ctx: FnContext) {
     return res.json({ valid: false, error: "Failed to verify token" }, 500);
   }
 }
+
+export default main;

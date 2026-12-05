@@ -21,7 +21,7 @@ function generateToken(registrationId: string, secret: string): string {
   return `${payloadBase64}.${signature}`;
 }
 
-export default async function (ctx: FnContext) {
+async function main(ctx: FnContext) {
   const { req, res, error: logError } = ctx;
 
   if (req.method !== "GET") {
@@ -75,3 +75,5 @@ export default async function (ctx: FnContext) {
     return res.json({ error: "Failed to generate token" }, 500);
   }
 }
+
+export default main;

@@ -99,8 +99,14 @@ export function CheckInScanner() {
       if (checkInResult.success) {
         setCheckInSuccess(true);
         if (result.registration) {
-          result.registration.checkedIn = true;
-          result.registration.checkedInAt = checkInResult.checkedInAt || new Date().toISOString();
+          setResult({
+            ...result,
+            registration: {
+              ...result.registration,
+              checkedIn: true,
+              checkedInAt: checkInResult.checkedInAt || new Date().toISOString(),
+            },
+          });
         }
       } else {
         setError(checkInResult.error || "Failed to mark check-in");
@@ -141,7 +147,7 @@ export function CheckInScanner() {
       {state === "idle" && (
         <div className="space-y-4">
           <p className="text-fg-2 text-body">
-            Scan a participant's QR pass to view their details and check them in.
+            Scan a participant&apos;s QR pass to view their details and check them in.
           </p>
           <button
             type="button"
@@ -165,6 +171,7 @@ export function CheckInScanner() {
             ref={scannerElementRef}
             className="rounded-2 overflow-hidden"
             style={{ width: "100%", maxWidth: "500px" }}
+            aria-label="QR code scanner"
           />
           <button
             type="button"
