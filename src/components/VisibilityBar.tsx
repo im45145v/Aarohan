@@ -13,7 +13,7 @@ export function VisibilityBar({ page }: { page: PageKey }) {
   const text = adminBarText(level);
   if (!text) return null;
   return (
-    <div className="bg-paper text-ink rounded-1 text-caption mb-4 flex items-center gap-2 px-3 py-2.5 font-bold">
+    <div className="bg-fg text-bg rounded-1 text-caption mb-4 flex items-center gap-2 px-3 py-2.5 font-bold">
       <LevelIcon level={level} />
       <span>{text}</span>
       <Link href="/admin/settings" prefetch={false} className="ml-auto whitespace-nowrap underline">

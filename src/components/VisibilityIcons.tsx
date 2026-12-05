@@ -20,7 +20,7 @@ export function HiddenBadge({ size = 16 }: { size?: number }) {
     <span
       aria-label="Not visible to everyone"
       role="img"
-      className="bg-paper text-ink grid place-items-center rounded-full"
+      className="bg-fg text-bg grid place-items-center rounded-full"
       style={{ width: size, height: size }}
     >
       <EyeOff size={Math.round(size * 0.65)} strokeWidth={2.5} aria-hidden="true" />

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { RibbonLoader } from "@/components/Ribbon";
+import { SlashLoader } from "@/components/Wordmark";
 import { SignInPanel } from "@/components/SignInPanel";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { safeNext } from "@/lib/auth/safeNext";
@@ -22,12 +22,12 @@ export function SignInScreen() {
     if (status === "user") router.replace(next);
   }, [status, next, router]);
 
-  if (status === "loading" || status === "user") return <RibbonLoader />;
+  if (status === "loading" || status === "user") return <SlashLoader />;
   return (
     <>
       <SignInPanel next={next} />
       {browse.length > 0 ? (
-        <p className="text-text-3 text-caption mt-6">
+        <p className="text-fg-3 text-caption mt-6">
           Just browsing?{" "}
           {browse.map((l, i) => (
             <span key={l.href}>
