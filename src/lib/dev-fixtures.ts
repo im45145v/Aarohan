@@ -210,7 +210,9 @@ export const FIXTURE_PAYMENT: PaymentRow = {
   registrationId: "reg0142",
   mode: "manual_upi",
   amount: 942.82,
-  status: "submitted",
+  status: "pending_review",
+  utr: "123456789012",
+  submittedAt: "2026-12-15T10:30:00Z",
 };
 export const FIXTURE_SETTINGS: PaymentSettings = {
   activeMode: "manual_upi",

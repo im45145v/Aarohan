@@ -57,15 +57,31 @@ export interface RegistrationRow extends BaseRow {
   collegeId: string;
   sports: string[];
   status: RegistrationStatus;
+  email?: string;
+  phone?: string;
+  rollNo?: string;
+  gender?: string;
 }
 
-export type PaymentStatus = "pending" | "submitted" | "verified" | "failed" | "refunded";
+export type PaymentStatus =
+  | "pending"
+  | "pending_review"
+  | "duplicate_flagged"
+  | "verified"
+  | "rejected"
+  | "failed"
+  | "refunded";
 
 export interface PaymentRow extends BaseRow {
   registrationId: string;
   mode: string;
   amount: number;
   status: PaymentStatus;
+  utr?: string | null;
+  rejectionReason?: string | null;
+  submittedAt?: string | null;
+  reviewedAt?: string | null;
+  reviewedBy?: string | null;
 }
 
 export interface PaymentSettings {

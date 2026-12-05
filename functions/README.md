@@ -14,6 +14,8 @@ never in Netlify and never `NEXT_PUBLIC_`.
 | `create-registration`    | Creates the signed-in user's registration with POC/admin read permissions          |
 | `set-visibility`         | Admin-only: saves page visibility and syncs events/venues/results read permissions |
 | `approve-registration`   | POC/admin approve or reject; writes only status and approvedBy                     |
+| `submit-utr`             | Validates and records a 12-digit UTR; flags duplicates                             |
+| `review-payment`         | Admin-only: verifies or rejects a payment with reason                              |
 | `email-gateway-skeleton` | Planned UTR matching from UPI alert emails                                         |
 
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
