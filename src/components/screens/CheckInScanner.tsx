@@ -5,6 +5,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import { collegeBySlug } from "@/data/colleges";
 import { sportShortLabel } from "@/data/sports";
 import { markCheckIn, verifyQrToken, type VerifyQrResult } from "@/lib/appwrite/check-in";
+import { canMarkCheckIn, isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { formatInr } from "@/lib/format";
 import { SlashLoader } from "@/components/Wordmark";
 import { StatusPill } from "@/components/ui";
@@ -136,11 +137,15 @@ export function CheckInScanner() {
   const payment = result?.payment;
   const college = reg ? collegeBySlug(reg.collegeSlug) : null;
 
-  // Determine overall status
+  // Only verified payments unlock check-in (no legacy "submitted" status exists).
   const isApproved = reg?.status === "approved";
-  const isPaid = payment?.status === "verified" || payment?.status === "submitted";
-  const canCheckIn = isApproved && isPaid && !reg?.checkedIn;
-  const overallGood = result?.valid && isApproved && isPaid;
+  const isPaid = isPaymentVerifiedForCheckIn(payment?.status);
+  const canCheckIn = canMarkCheckIn({
+    registrationStatus: reg?.status,
+    paymentStatus: payment?.status,
+    checkedIn: reg?.checkedIn,
+  });
+  const overallGood = Boolean(result?.valid && isApproved && isPaid);
 
   return (
     <div className="max-w-2xl">
@@ -261,7 +266,7 @@ export function CheckInScanner() {
                   {payment ? (
                     payment.status === "verified" ? (
                       <StatusPill tone="good">Paid ({formatInr(payment.amount)})</StatusPill>
-                    ) : payment.status === "submitted" ? (
+                    ) : payment.status === "pending_review" || payment.status === "duplicate_flagged" ? (
                       <StatusPill tone="pending">Under review</StatusPill>
                     ) : (
                       <StatusPill tone="pending">Not paid</StatusPill>

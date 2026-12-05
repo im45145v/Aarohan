@@ -1,25 +1,64 @@
 /**
  * Mark a participant as checked in (admin/POC only).
  * POST { registrationId: string }
- * Returns: { success: true, checkedInAt: string } | { success: false, error: string }
+ *
+ * Requires registration status approved AND payment status verified.
+ * There is no legacy "submitted" payment status in PAYMENT_STATUS; only
+ * "verified" unlocks the gate. Fee waivers (overrideFeeWaived) stay unused
+ * and do not bypass payment.
+ *
+ * Auth via x-appwrite-user-id (same pattern as approve-registration).
+ * Deploy as Function ID "mark-check-in", execute access "users",
+ * env: APPWRITE_API_KEY, QR_TOKEN_SECRET (unused here but kept with the suite).
  */
-import { Client, TablesDB } from "node-appwrite";
-import type { FnContext } from "../../_shared/types";
-import { fnEnv } from "../../_shared/types";
+import { Query, TablesDB, Teams } from "node-appwrite";
+import { ADMINS_TEAM_ID, COLLEGES, pocTeamId } from "../../../src/data/colleges";
+import { canMarkCheckIn } from "../../../src/lib/check-in-gate";
 import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
+import { functionClient } from "../../_shared/appwrite";
+import type { FnContext } from "../../_shared/types";
 
-async function main(ctx: FnContext) {
-  const { req, res, log, error: logError } = ctx;
+async function isStaff(client: ReturnType<typeof functionClient>, userId: string): Promise<boolean> {
+  const teams = new Teams(client);
+  try {
+    const adminMembers = await teams.listMemberships({
+      teamId: ADMINS_TEAM_ID,
+      queries: [Query.equal("userId", userId), Query.limit(1)],
+    });
+    if (adminMembers.memberships.some((m) => m.confirm)) return true;
+  } catch {
+    /* not admin */
+  }
 
+  for (const college of COLLEGES) {
+    try {
+      const members = await teams.listMemberships({
+        teamId: pocTeamId(college.slug),
+        queries: [Query.equal("userId", userId), Query.limit(1)],
+      });
+      if (members.memberships.some((m) => m.confirm)) return true;
+    } catch {
+      /* skip */
+    }
+  }
+  return false;
+}
+
+async function main({ req, res, log, error: logError }: FnContext) {
   if (req.method !== "POST") {
     return res.json({ error: "Method not allowed" }, 405);
+  }
+
+  const userId = req.headers["x-appwrite-user-id"];
+  if (!userId) {
+    return res.json({ success: false, error: "Authentication required" }, 401);
   }
 
   let body: { registrationId?: string };
   try {
     body = typeof req.bodyJson === "object" && req.bodyJson !== null ? (req.bodyJson as typeof body) : {};
   } catch {
-    return res.json({ error: "Invalid JSON" }, 400);
+    return res.json({ success: false, error: "Invalid JSON" }, 400);
   }
 
   const { registrationId } = body;
@@ -27,49 +66,20 @@ async function main(ctx: FnContext) {
     return res.json({ success: false, error: "Missing registrationId" }, 400);
   }
 
-  const client = new Client()
-    .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-    .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-    .setKey(fnEnv("APPWRITE_API_KEY"));
-
+  const client = functionClient(req.headers["x-appwrite-key"]);
   const db = new TablesDB(client);
 
-  // Verify the JWT from the request to check if the caller is admin or POC
-  const jwt = req.headers["x-appwrite-jwt"] || "";
-  if (!jwt) {
-    return res.json({ success: false, error: "Authentication required" }, 401);
-  }
-
-  // Create a client with the user's JWT to check their teams
-  const userClient = new Client()
-    .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-    .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-    .setJWT(jwt);
-
   try {
-    const account = await new (await import("node-appwrite")).Account(userClient).get();
-    const teamsList = await new (await import("node-appwrite")).Teams(userClient).list();
-    const teamIds = teamsList.teams.map((t) => t.$id);
-
-    const isAdmin = teamIds.includes("admins");
-    const isPOC = teamIds.some((id) => id.startsWith("poc-"));
-
-    if (!isAdmin && !isPOC) {
+    if (!(await isStaff(client, userId))) {
       return res.json({ success: false, error: "Staff access required" }, 403);
     }
 
-    // Fetch the registration to verify it exists
     const registration = await db.getRow({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
       rowId: registrationId,
     });
 
-    if (registration.status !== "approved") {
-      return res.json({ success: false, error: "Registration not approved" }, 400);
-    }
-
-    // Check if already checked in
     if (registration.checkedIn) {
       return res.json({
         success: true,
@@ -79,7 +89,38 @@ async function main(ctx: FnContext) {
       });
     }
 
-    // Mark as checked in
+    if (registration.status !== "approved") {
+      return res.json({ success: false, error: "Registration not approved" }, 400);
+    }
+
+    let paymentStatus: string | null = null;
+    try {
+      const payments = await db.listRows({
+        databaseId: DATABASE_ID,
+        tableId: TABLES.payments,
+        queries: [Query.equal("registrationId", registrationId), Query.limit(1)],
+      });
+      paymentStatus = payments.rows[0] ? String(payments.rows[0].status) : null;
+    } catch {
+      paymentStatus = null;
+    }
+
+    if (
+      !canMarkCheckIn({
+        registrationStatus: String(registration.status),
+        paymentStatus,
+        checkedIn: Boolean(registration.checkedIn),
+      })
+    ) {
+      return res.json(
+        {
+          success: false,
+          error: "Payment not verified",
+        },
+        400,
+      );
+    }
+
     const now = new Date().toISOString();
     await db.updateRow({
       databaseId: DATABASE_ID,
@@ -88,16 +129,16 @@ async function main(ctx: FnContext) {
       data: {
         checkedIn: true,
         checkedInAt: now,
-        checkedInBy: account.$id,
+        checkedInBy: userId,
       },
     });
 
-    log(`Check-in: ${registrationId} by ${account.email}`);
+    log(`Check-in: ${registrationId} by ${userId}`);
 
     return res.json({
       success: true,
       checkedInAt: now,
-      checkedInBy: account.email,
+      checkedInBy: userId,
     });
   } catch (err) {
     logError(err);

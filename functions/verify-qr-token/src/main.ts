@@ -1,18 +1,22 @@
 /**
  * Verify QR token and return participant details (admin/POC only).
  * POST { token: string }
- * Returns: { valid: true, registration: {...}, payment: {...} } | { valid: false, error: string }
+ * Auth via x-appwrite-user-id (same pattern as approve-registration).
+ *
+ * Deploy as Function ID "verify-qr-token", execute access "users",
+ * env: APPWRITE_API_KEY, QR_TOKEN_SECRET.
  */
-import { Client, Query, TablesDB, Users } from "node-appwrite";
+import { Query, TablesDB, Teams, Users } from "node-appwrite";
 import { createHmac } from "crypto";
+import { ADMINS_TEAM_ID, COLLEGES, pocTeamId } from "../../../src/data/colleges";
+import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
+import { functionClient } from "../../_shared/appwrite";
 import type { FnContext } from "../../_shared/types";
 import { fnEnv } from "../../_shared/types";
-import { COLLEGES } from "../../../src/data/colleges";
-import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 
 interface TokenPayload {
-  rid: string; // registration ID
-  exp: number; // expiry timestamp
+  rid: string;
+  exp: number;
 }
 
 function verifyToken(token: string, secret: string): TokenPayload | null {
@@ -25,7 +29,7 @@ function verifyToken(token: string, secret: string): TokenPayload | null {
 
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (!decoded.rid || !decoded.exp) return null;
-    if (Date.now() > decoded.exp) return null; // expired
+    if (Date.now() > decoded.exp) return null;
 
     return decoded as TokenPayload;
   } catch {
@@ -33,18 +37,47 @@ function verifyToken(token: string, secret: string): TokenPayload | null {
   }
 }
 
-async function main(ctx: FnContext) {
-  const { req, res, error: logError } = ctx;
+async function isStaff(client: ReturnType<typeof functionClient>, userId: string): Promise<boolean> {
+  const teams = new Teams(client);
+  try {
+    const adminMembers = await teams.listMemberships({
+      teamId: ADMINS_TEAM_ID,
+      queries: [Query.equal("userId", userId), Query.limit(1)],
+    });
+    if (adminMembers.memberships.some((m) => m.confirm)) return true;
+  } catch {
+    /* not admin */
+  }
 
+  for (const college of COLLEGES) {
+    try {
+      const members = await teams.listMemberships({
+        teamId: pocTeamId(college.slug),
+        queries: [Query.equal("userId", userId), Query.limit(1)],
+      });
+      if (members.memberships.some((m) => m.confirm)) return true;
+    } catch {
+      /* skip */
+    }
+  }
+  return false;
+}
+
+async function main({ req, res, error: logError }: FnContext) {
   if (req.method !== "POST") {
     return res.json({ error: "Method not allowed" }, 405);
+  }
+
+  const userId = req.headers["x-appwrite-user-id"];
+  if (!userId) {
+    return res.json({ valid: false, error: "Authentication required" }, 401);
   }
 
   let body: { token?: string };
   try {
     body = typeof req.bodyJson === "object" && req.bodyJson !== null ? (req.bodyJson as typeof body) : {};
   } catch {
-    return res.json({ error: "Invalid JSON" }, 400);
+    return res.json({ valid: false, error: "Invalid JSON" }, 400);
   }
 
   const { token } = body;
@@ -52,38 +85,15 @@ async function main(ctx: FnContext) {
     return res.json({ valid: false, error: "Missing token" }, 400);
   }
 
-  const client = new Client()
-    .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-    .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-    .setKey(fnEnv("APPWRITE_API_KEY"));
-
+  const client = functionClient(req.headers["x-appwrite-key"]);
   const db = new TablesDB(client);
   const users = new Users(client);
 
-  // Verify the JWT from the request to check if the caller is admin or POC
-  const jwt = req.headers["x-appwrite-jwt"] || "";
-  if (!jwt) {
-    return res.json({ valid: false, error: "Authentication required" }, 401);
-  }
-
-  // Create a client with the user's JWT to check their teams
-  const userClient = new Client()
-    .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-    .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-    .setJWT(jwt);
-
   try {
-    const teamsList = await new (await import("node-appwrite")).Teams(userClient).list();
-    const teamIds = teamsList.teams.map((t) => t.$id);
-
-    const isAdmin = teamIds.includes("admins");
-    const isPOC = teamIds.some((id) => id.startsWith("poc-"));
-
-    if (!isAdmin && !isPOC) {
+    if (!(await isStaff(client, userId))) {
       return res.json({ valid: false, error: "Staff access required" }, 403);
     }
 
-    // Verify the token
     const secret = fnEnv("QR_TOKEN_SECRET");
     const payload = verifyToken(token, secret);
 
@@ -91,14 +101,12 @@ async function main(ctx: FnContext) {
       return res.json({ valid: false, error: "Invalid or expired token" }, 400);
     }
 
-    // Fetch registration
     const registration = await db.getRow({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
       rowId: payload.rid,
     });
 
-    // Fetch payment
     let payment = null;
     try {
       const payments = await db.listRows({
@@ -108,20 +116,41 @@ async function main(ctx: FnContext) {
       });
       payment = payments.rows[0] || null;
     } catch {
-      // No payment found, that's ok
+      /* no payment */
     }
 
-    // Fetch user details
     let userName = "Unknown";
-    try {
-      const user = await users.get({ userId: registration.userId as string });
-      userName = user.name || user.email;
-    } catch {
-      // Can't fetch user
+    const storedName = typeof registration.name === "string" ? registration.name.trim() : "";
+    if (storedName) {
+      userName = storedName;
+    } else {
+      try {
+        const user = await users.get({ userId: registration.userId as string });
+        userName = user.name?.trim() || user.email || "Unknown";
+      } catch {
+        /* can't fetch user */
+      }
     }
 
-    // Fetch college name
-    const college = COLLEGES.find((c) => c.slug === registration.collegeId);
+    const collegeId = String(registration.collegeId ?? "");
+    const college =
+      COLLEGES.find((c) => c.slug === collegeId) ||
+      COLLEGES.find((c) => c.slug === String((registration as { collegeSlug?: string }).collegeSlug ?? ""));
+
+    // collegeId on registrations is the colleges row $id; resolve slug when needed
+    let collegeName = college?.name || collegeId;
+    let collegeSlug = college?.slug || collegeId;
+    try {
+      const collegeRow = await db.getRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLES.colleges,
+        rowId: collegeId,
+      });
+      collegeSlug = String(collegeRow.slug ?? collegeSlug);
+      collegeName = String(collegeRow.name ?? collegeName);
+    } catch {
+      /* keep fallbacks */
+    }
 
     return res.json({
       valid: true,
@@ -129,8 +158,8 @@ async function main(ctx: FnContext) {
         id: registration.$id,
         userId: registration.userId,
         name: userName,
-        college: college?.name || registration.collegeId,
-        collegeSlug: registration.collegeId,
+        college: collegeName,
+        collegeSlug,
         sports: registration.sports,
         status: registration.status,
         checkedIn: registration.checkedIn || false,

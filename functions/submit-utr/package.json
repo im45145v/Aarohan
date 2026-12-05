@@ -2,12 +2,13 @@
   "name": "submit-utr",
   "version": "1.0.0",
   "type": "module",
-  "main": "src/main.ts",
+  "main": "dist/main.js",
   "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/main.js --external:node-appwrite",
     "format": "prettier --write ."
   },
   "dependencies": {
-    "node-appwrite": "^15.0.0"
+    "node-appwrite": "^32.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.5",

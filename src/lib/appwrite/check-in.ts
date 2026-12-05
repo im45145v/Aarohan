@@ -19,6 +19,7 @@ export async function generateQrToken(): Promise<string> {
 
   const exec = await aw.functions.createExecution({
     functionId: GENERATE_QR_TOKEN_FUNCTION_ID,
+    body: "",
     async: false,
   });
 

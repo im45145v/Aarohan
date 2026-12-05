@@ -26,8 +26,20 @@ export const REGISTER_FUNCTION_ID = "create-registration";
 /** Admin-only Function that saves page visibility and syncs events/venues/results read permissions. */
 export const SET_VISIBILITY_FUNCTION_ID = "set-visibility";
 
+/** Admin-only Function that updates settings/payment (UPI ID, payee name, fee). */
+export const SET_PAYMENT_FUNCTION_ID = "set-payment";
+
 /** POC/admin Function that approves or rejects registrations. */
 export const APPROVE_REGISTRATION_FUNCTION_ID = "approve-registration";
+
+/** Staff Function that resolves Appwrite account names for registration cards. */
+export const RESOLVE_PARTICIPANT_NAMES_FUNCTION_ID = "resolve-participant-names";
+
+/** Participant Function that records a UTR for manual UPI payment. */
+export const SUBMIT_UTR_FUNCTION_ID = "submit-utr";
+
+/** Admin-only Function that verifies or rejects a payment. */
+export const REVIEW_PAYMENT_FUNCTION_ID = "review-payment";
 
 /** Function that generates a signed QR token for the authenticated user's pass. */
 export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";

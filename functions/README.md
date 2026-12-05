@@ -18,14 +18,16 @@ openssl rand -base64 32
 | `razorpay-webhook`       | Signed webhook handler, idempotent on Razorpay IDs                                 |
 | `set-college-logo`       | POC can set only their own college's logo (team check server-side)                 |
 | `create-registration`    | Creates the signed-in user's registration with POC/admin read permissions          |
-| `set-visibility`         | Admin-only: saves page visibility and syncs events/venues/results read permissions |
-| `approve-registration`   | POC/admin approve or reject; emails the participant when status becomes approved   |
-| `submit-utr`             | Validates and records a 12-digit UTR; flags duplicates                             |
-| `review-payment`         | Admin-only: verifies or rejects a payment with reason                              |
-| `email-gateway-skeleton` | Planned UTR matching from UPI alert emails                                         |
-| `generate-qr-token`      | Generate signed QR token for authenticated user's pass (uses `QR_TOKEN_SECRET`)    |
-| `verify-qr-token`        | Staff-only: verify QR token and return participant details                         |
-| `mark-check-in`          | Staff-only: mark participant as checked in at venue gate                           |
+| `set-visibility`              | Admin-only: saves page visibility and syncs events/venues/results read permissions |
+| `set-payment`                 | Admin-only: updates settings/payment (UPI ID, payee name, fee)                     |
+| `approve-registration`        | POC/admin approve or reject; emails the participant when status becomes approved   |
+| `submit-utr`                  | Validates and records a 12-digit UTR; flags duplicates                             |
+| `review-payment`              | Admin-only: verifies or rejects a payment with reason                              |
+| `resolve-participant-names`   | Staff-only: resolves Appwrite account names for POC/admin registration cards       |
+| `email-gateway-skeleton`      | Planned UTR matching from UPI alert emails                                         |
+| `generate-qr-token`           | Generate signed QR token for authenticated user's pass (uses `QR_TOKEN_SECRET`)    |
+| `verify-qr-token`             | Staff-only: verify QR token and return participant details                         |
+| `mark-check-in`               | Staff-only: mark participant as checked in; requires payment `verified`            |
 
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
 accepts only `actor`, `action` and `paymentRef`.
@@ -38,6 +40,10 @@ rejected. The decision is saved even when the email cannot be sent
 - Enable one Messaging email provider (SMTP or another) and set its From address to `COMMITTEE_EMAIL`.
 - On `approve-registration` and `review-payment`, set `COMMITTEE_EMAIL` (reply-to) and `NEXT_PUBLIC_SITE_URL` (links point at `/dashboard` or `/register?edit=1`).
 - Give the function key `messages.write` and `users.read`. The execution's dynamic key is tried first, then `APPWRITE_API_KEY`.
+
+Authenticated Functions (`create-registration`, `approve-registration`, `submit-utr`, `review-payment`, `set-visibility`, `set-payment`, QR/check-in suite, `resolve-participant-names`) identify the caller from Appwrite's injected `x-appwrite-user-id` header. Call them with `functions.createExecution` from the **browser session** (see `src/lib/appwrite/*.ts`). Do not wrap them in Next.js route handlers that use a session-less Appwrite client — those executions run unauthenticated.
+
+`mark-check-in` requires registration `approved` **and** payment `verified`. There is no legacy `"submitted"` payment status; fee waivers stay unused and do not bypass payment.
 
 ## Building and Deploying
 

@@ -1,13 +1,17 @@
 /**
  * Generate a signed QR token for the authenticated user's registration.
- * GET with JWT authentication
+ * POST (body ignored). Auth via x-appwrite-user-id from an authenticated execution.
  * Returns: { token: string } | { error: string }
+ *
+ * Deploy as Function ID "generate-qr-token", execute access "users",
+ * env: APPWRITE_API_KEY, QR_TOKEN_SECRET.
  */
-import { Client, Query, TablesDB } from "node-appwrite";
+import { Query, TablesDB } from "node-appwrite";
 import { createHmac } from "crypto";
+import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
+import { functionClient } from "../../_shared/appwrite";
 import type { FnContext } from "../../_shared/types";
 import { fnEnv } from "../../_shared/types";
-import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
 
 function generateToken(registrationId: string, secret: string): string {
   const payload = {
@@ -21,39 +25,24 @@ function generateToken(registrationId: string, secret: string): string {
   return `${payloadBase64}.${signature}`;
 }
 
-async function main(ctx: FnContext) {
-  const { req, res, error: logError } = ctx;
-
-  if (req.method !== "GET") {
+async function main({ req, res, error: logError }: FnContext) {
+  if (req.method !== "POST" && req.method !== "GET") {
     return res.json({ error: "Method not allowed" }, 405);
   }
 
-  const jwt = req.headers["x-appwrite-jwt"] || "";
-  if (!jwt) {
+  const userId = req.headers["x-appwrite-user-id"];
+  if (!userId) {
     return res.json({ error: "Authentication required" }, 401);
   }
 
-  // Create a client with the user's JWT
-  const userClient = new Client()
-    .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-    .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-    .setJWT(jwt);
-
   try {
-    const account = await new (await import("node-appwrite")).Account(userClient).get();
-
-    // Find the user's registration using admin client
-    const adminClient = new Client()
-      .setEndpoint(fnEnv("NEXT_PUBLIC_APPWRITE_ENDPOINT"))
-      .setProject(fnEnv("NEXT_PUBLIC_APPWRITE_PROJECT_ID"))
-      .setKey(fnEnv("APPWRITE_API_KEY"));
-
-    const db = new TablesDB(adminClient);
+    const client = functionClient(req.headers["x-appwrite-key"]);
+    const db = new TablesDB(client);
 
     const registrations = await db.listRows({
       databaseId: DATABASE_ID,
       tableId: TABLES.registrations,
-      queries: [Query.equal("userId", account.$id), Query.limit(1)],
+      queries: [Query.equal("userId", userId), Query.limit(1)],
     });
 
     if (registrations.rows.length === 0) {

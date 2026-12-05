@@ -37,67 +37,58 @@ Example output: `4xG8pQm2Bv7Jk9Lp3Hn5Rt6Wd8Ys0Zq1Xa2Cb3Vf4=`
 
 ## 3. Deploy Functions to Appwrite
 
+Preferred path (matches the other Functions):
+
+```bash
+npm run functions:build
+appwrite push functions
+```
+
+`appwrite.json` lists `generate-qr-token`, `verify-qr-token`, `mark-check-in`,
+`submit-utr`, `set-payment`, and `resolve-participant-names` with entrypoint
+`dist/main.js`. Set Function env vars in the Appwrite console (never commit values).
+
+### Auth pattern
+
+These Functions identify the caller from Appwrite's injected
+`x-appwrite-user-id` header (same as `create-registration` /
+`approve-registration`). The browser must call `functions.createExecution`
+while signed in. Staff checks use the API key + Teams memberships.
+
 ### 3.1 Function: generate-qr-token
 
 **Purpose**: Generates a signed QR token for the authenticated user's pass.
 
-**Deployment Steps**:
-1. In Appwrite Console, go to Functions
-2. Create a new function with:
-   - **Function ID**: `generate-qr-token`
-   - **Name**: Generate QR Token
-   - **Runtime**: Node.js 20 (or latest available)
-   - **Execute Access**: `users` (authenticated users only)
-3. Set environment variables:
-   - `NEXT_PUBLIC_APPWRITE_ENDPOINT`: `https://sgp.cloud.appwrite.io/v1`
-   - `NEXT_PUBLIC_APPWRITE_PROJECT_ID`: Your project ID
-   - `APPWRITE_API_KEY`: Your admin API key
-   - `QR_TOKEN_SECRET`: The secret you generated in step 2
-4. Deploy the function code from `functions/generate-qr-token/src/main.ts`
-5. Set Entrypoint to `src/main.ts`
+**Manual Console steps** (if not using `appwrite push`):
+1. Function ID `generate-qr-token`, runtime Node 20, execute access `users`
+2. Env: `APPWRITE_API_KEY`, `QR_TOKEN_SECRET` (plus Appwrite injects endpoint/project)
+3. Build with `cd functions/generate-qr-token && npm run build`
+4. Entrypoint: `dist/main.js`
 
 ### 3.2 Function: verify-qr-token
 
 **Purpose**: Verifies a QR token and returns participant details (staff only).
 
-**Deployment Steps**:
-1. Create a new function with:
-   - **Function ID**: `verify-qr-token`
-   - **Name**: Verify QR Token
-   - **Runtime**: Node.js 20 (or latest available)
-   - **Execute Access**: `users` (the function checks staff access internally)
-2. Set environment variables:
-   - `NEXT_PUBLIC_APPWRITE_ENDPOINT`: `https://sgp.cloud.appwrite.io/v1`
-   - `NEXT_PUBLIC_APPWRITE_PROJECT_ID`: Your project ID
-   - `APPWRITE_API_KEY`: Your admin API key
-   - `QR_TOKEN_SECRET`: **Same secret** as generate-qr-token
-3. Deploy the function code from `functions/verify-qr-token/src/main.ts`
-4. Set Entrypoint to `src/main.ts`
+Same deploy shape as 3.1. Env must use the **same** `QR_TOKEN_SECRET`.
 
 ### 3.3 Function: mark-check-in
 
 **Purpose**: Marks a participant as checked in at the venue gate (staff only).
 
-**Deployment Steps**:
-1. Create a new function with:
-   - **Function ID**: `mark-check-in`
-   - **Name**: Mark Check-in
-   - **Runtime**: Node.js 20 (or latest available)
-   - **Execute Access**: `users` (the function checks staff access internally)
-2. Set environment variables:
-   - `NEXT_PUBLIC_APPWRITE_ENDPOINT`: `https://sgp.cloud.appwrite.io/v1`
-   - `NEXT_PUBLIC_APPWRITE_PROJECT_ID`: Your project ID
-   - `APPWRITE_API_KEY`: Your admin API key
-   - `QR_TOKEN_SECRET`: **Same secret** as the other two functions
-3. Deploy the function code from `functions/mark-check-in/src/main.ts`
-4. Set Entrypoint to `src/main.ts`
+Same deploy shape as 3.1. **Server gate**: registration must be `approved` and
+payment must be `verified`. Unpaid check-ins fail closed with
+`Payment not verified`. There is no `"submitted"` payment status in the schema;
+fee waivers (`overrideFeeWaived`) are unused and do not bypass payment.
+
+### 3.4 Related: submit-utr
+
+UTR submission also runs as an authenticated Function (`submit-utr`). The
+dashboard calls it from the browser session (not via a Next.js API route).
 
 ## 4. Function Dependencies
 
-Each function needs these npm packages (install in Appwrite Console or via CLI):
-- `node-appwrite`: ^32.6.0
-
-The Appwrite Console should auto-detect and install dependencies from the function code.
+Each function's `package.json` lists `node-appwrite` (^32.6.0). Bundling is
+via `npm run functions:build` (esbuild → `dist/main.js`).
 
 ## 5. Testing
 
@@ -149,9 +140,10 @@ As an admin or POC:
 - Registration status shows "Waiting for POC" or "Not approved"
 
 **Unpaid Registration**:
-- Scan QR from approved but unpaid registration
+- Scan QR from approved but unpaid / under-review registration
 - Should show red banner: "✗ Cannot check in"
-- Payment status shows "Not paid yet"
+- Payment status shows "Not paid" or "Under review"
+- Calling `mark-check-in` directly also fails with `Payment not verified`
 
 **Invalid/Expired Token**:
 - Scan a fake or modified QR code
