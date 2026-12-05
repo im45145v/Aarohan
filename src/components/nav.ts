@@ -9,7 +9,7 @@ export interface NavItem {
 
 const HOME: NavItem = { href: "/", label: "Home" };
 const DASHBOARD: NavItem = { href: "/dashboard", label: "Dashboard" };
-const SIGN_IN: NavItem = { href: "/sign-in", label: "Sign in" };
+const REGISTER: NavItem = { href: "/register", label: "Register" };
 
 /** Schedule, Medals, Venues in fixed order. Each is dropped when the viewer can't see the page. */
 function visiblePages(role: ViewerRole, v: Visibility): NavItem[] {
@@ -24,7 +24,7 @@ function visiblePages(role: ViewerRole, v: Visibility): NavItem[] {
  */
 export function buildTabs(opts: { ready: boolean; role: ViewerRole; visibility: Visibility }): NavItem[] {
   if (!opts.ready) return [HOME, DASHBOARD];
-  return [HOME, ...visiblePages(opts.role, opts.visibility), opts.role === "guest" ? SIGN_IN : DASHBOARD];
+  return [HOME, ...visiblePages(opts.role, opts.visibility), opts.role === "guest" ? REGISTER : DASHBOARD];
 }
 
 /** Desktop side menu, main section. Follows the same visibility rules as the tab bar. */

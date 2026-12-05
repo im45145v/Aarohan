@@ -32,7 +32,7 @@ export function Callback() {
     return (
       <EmptyState title="That sign-in link didn't work.">
         It may have expired or been used already.{" "}
-        <Link href="/sign-in" className="underline">
+        <Link href="/register" className="underline">
           Request a new one
         </Link>
         .

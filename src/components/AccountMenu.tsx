@@ -65,7 +65,7 @@ function MenuList({ onNavigate }: { onNavigate: () => void }) {
           Sign out
         </button>
       ) : (
-        row({ href: "/sign-in", label: "Sign in" }, null, false)
+        row({ href: "/register", label: "Register" }, null, false)
       )}
     </>
   );
@@ -135,8 +135,8 @@ export function DesktopAccountMenu() {
 
   if (status === "guest") {
     return (
-      <Link href="/sign-in" className="btn btn-ghost" style={{ height: 44, padding: "0 18px" }}>
-        Sign in
+      <Link href="/register" className="btn btn-ghost" style={{ height: 44, padding: "0 18px" }}>
+        Register
       </Link>
     );
   }

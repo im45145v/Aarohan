@@ -15,11 +15,11 @@ export function RequireSession({ next, children }: { next: string; children: Rea
   const router = useRouter();
 
   useEffect(() => {
-    if (status === "guest") router.replace(`/sign-in?next=${encodeURIComponent(next)}`);
+    if (status === "guest") router.replace(`/register?next=${encodeURIComponent(next)}`);
   }, [status, next, router]);
 
   if (status !== "user")
-    return <SlashLoader label={status === "guest" ? "Taking you to sign in" : "Loading"} />;
+    return <SlashLoader label={status === "guest" ? "Taking you to register" : "Loading"} />;
   return <>{children}</>;
 }
 

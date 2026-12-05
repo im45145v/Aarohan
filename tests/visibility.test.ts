@@ -54,18 +54,18 @@ test("sub-routes share their page's level", () => {
 const all = (level: VisibilityLevel): Visibility => ({ timeline: level, medals: level, venues: level });
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
-test("tab bar: fixed order, hidden tabs removed, Home always, Dashboard or Sign in last", () => {
+test("tab bar: fixed order, hidden tabs removed, Home always, Dashboard or Register last", () => {
   const t = (role: ViewerRole, visibility: Visibility) =>
     labels(buildTabs({ ready: true, role, visibility }));
-  assert.deepEqual(t("guest", all("hidden")), ["Home", "Sign in"]);
+  assert.deepEqual(t("guest", all("hidden")), ["Home", "Register"]);
   assert.deepEqual(t("participant", all("hidden")), ["Home", "Dashboard"]);
   assert.deepEqual(t("staff", all("hidden")), ["Home", "Dashboard"]);
   assert.deepEqual(t("admin", all("hidden")), ["Home", "Schedule", "Medals", "Venues", "Dashboard"]);
-  assert.deepEqual(t("guest", all("public")), ["Home", "Schedule", "Medals", "Venues", "Sign in"]);
+  assert.deepEqual(t("guest", all("public")), ["Home", "Schedule", "Medals", "Venues", "Register"]);
   assert.deepEqual(t("guest", { timeline: "public", medals: "hidden", venues: "participants" }), [
     "Home",
     "Schedule",
-    "Sign in",
+    "Register",
   ]);
   assert.deepEqual(t("staff", { timeline: "staff", medals: "participants", venues: "hidden" }), [
     "Home",
