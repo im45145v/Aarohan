@@ -19,4 +19,68 @@ never in Netlify and never `NEXT_PUBLIC_`.
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
 accepts only `actor`, `action` and `paymentRef`.
 
-TODO: add a bundling step (esbuild) and an `appwrite.json` for deployment.
+## Building and Deploying
+
+Each function is bundled with esbuild, targeting Node 20 runtime. The bundler
+combines `src/main.ts` with `../_shared` (and `../../src` where imported) into
+`dist/main.js`.
+
+### Building Functions
+
+```bash
+# Build all functions at once from the repo root
+npm run functions:build
+
+# Or build a single function
+cd functions/create-registration
+npm run build
+```
+
+### Deploying with Appwrite CLI
+
+1. **Install the Appwrite CLI** (if not already installed):
+
+   ```bash
+   npm install -g appwrite-cli
+   ```
+
+2. **Login to your Appwrite instance**:
+
+   ```bash
+   appwrite login
+   ```
+
+3. **Link your project** (first time only):
+
+   ```bash
+   appwrite init project
+   # Enter your project ID when prompted
+   ```
+
+4. **Set environment variables** in the Appwrite console for each function:
+   - Navigate to Functions → [Function Name] → Settings → Variables
+   - Add the required variables (see the table above for which functions need which vars)
+   - Common variables: `APPWRITE_API_KEY`
+   - Razorpay functions: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+
+5. **Deploy all functions**:
+
+   ```bash
+   # Build first
+   npm run functions:build
+
+   # Then deploy
+   appwrite push functions
+   ```
+
+6. **Deploy a single function**:
+
+   ```bash
+   cd functions/create-registration
+   npm run build
+   appwrite push function
+   ```
+
+The `appwrite.json` at the repo root defines all functions with their runtime,
+entrypoints, execute permissions, and environment variable names (values are set
+in the Appwrite console, never committed to the repo).
