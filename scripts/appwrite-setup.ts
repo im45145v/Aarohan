@@ -14,9 +14,10 @@
  * Requires Appwrite 1.9+ (varchar columns). On 1.8, swap the varchar calls
  * for createStringColumn/updateStringColumn.
  */
-import { Permission, Role, Storage, TablesDB, TablesDBIndexType, Teams } from "node-appwrite";
+import { Permission, Query, Role, Storage, TablesDB, TablesDBIndexType, Teams } from "node-appwrite";
 import { COLLEGES, ADMINS_TEAM_ID, pocTeamId } from "../src/data/colleges";
-import { BUCKETS, DATABASE_ID } from "../src/lib/appwrite/ids";
+import { BUCKETS, DATABASE_ID, TABLES } from "../src/lib/appwrite/ids";
+import { registrationPermissions } from "../src/lib/appwrite/permissions";
 import { SCHEMA, type ColumnDef, type IndexDef, type TableDef } from "./lib/schema";
 import { adminClient, assertNotCi, isConflict, isNotFound, sleep } from "./lib/env";
 
@@ -218,6 +219,45 @@ async function ensureLogoBucket() {
   }
 }
 
+/** Re-apply the current registration permission template on existing rows (POC read, not update). */
+async function syncRegistrationPermissions() {
+  let cursor: string | undefined;
+  let updated = 0;
+  let checked = 0;
+  for (;;) {
+    const queries = [Query.limit(100)];
+    if (cursor) queries.push(Query.cursorAfter(cursor));
+    const page = await db.listRows({
+      databaseId: DATABASE_ID,
+      tableId: TABLES.registrations,
+      queries,
+    });
+    if (page.rows.length === 0) break;
+    for (const row of page.rows) {
+      checked += 1;
+      const userId = String(row.userId ?? "");
+      const collegeId = String(row.collegeId ?? "");
+      if (!userId || !collegeId) {
+        console.warn(`  ! registrations/${row.$id} missing userId or collegeId, skipped`);
+        continue;
+      }
+      const desired = [...registrationPermissions(userId, collegeId)].sort();
+      const current = [...(row.$permissions ?? [])].sort();
+      if (JSON.stringify(desired) === JSON.stringify(current)) continue;
+      await db.updateRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLES.registrations,
+        rowId: row.$id,
+        permissions: desired,
+      });
+      updated += 1;
+    }
+    if (page.rows.length < 100) break;
+    cursor = page.rows[page.rows.length - 1].$id;
+  }
+  console.log(`~ registration permissions checked=${checked} updated=${updated}`);
+}
+
 async function main() {
   await ensureDatabase();
   for (const t of SCHEMA) {
@@ -229,6 +269,7 @@ async function main() {
   await ensureTeam(ADMINS_TEAM_ID, "Admins");
   for (const c of COLLEGES) await ensureTeam(pocTeamId(c.slug), `POC – ${c.name}`);
   await ensureLogoBucket();
+  await syncRegistrationPermissions();
   console.log("Appwrite setup complete.");
 }
 

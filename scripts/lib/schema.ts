@@ -69,16 +69,17 @@ export const SCHEMA: TableDef[] = [
       { type: "varchar", key: "slug", size: 64, required: true },
       { type: "varchar", key: "logoFileId", size: 64 },
       { type: "varchar", key: "pocTeamId", size: 64, required: true },
+      { type: "boolean", key: "isHost", default: false },
     ],
     indexes: [{ key: "slug_unique", type: "unique", columns: ["slug"] }],
   },
   {
     id: TABLES.registrations,
     name: "Registrations",
-    // Only admins at table level. Each row gets read for its participant and
-    // read/update for its college's POC team (see src/lib/appwrite/permissions.ts).
-    // Rows are created server-side with the API key so a participant can never
-    // set their own status.
+    // Only admins at table level. Each row is readable by its participant and
+    // its college's POC team (read only). Status changes go through the
+    // approve-registration Function, which uses the API key. See
+    // src/lib/appwrite/permissions.ts.
     permissions: [Permission.read(admins), ...adminWrite],
     rowSecurity: true,
     columns: [
@@ -97,6 +98,9 @@ export const SCHEMA: TableDef[] = [
       { type: "boolean", key: "consentProcessing", required: true },
       { type: "boolean", key: "consentPublish", default: false },
       { type: "boolean", key: "consentMarketing", default: false },
+      // Set on submit from CONSENT_VERSION and the server timestamp.
+      { type: "datetime", key: "consentAt" },
+      { type: "varchar", key: "consentVersion", size: 32 },
       { type: "datetime", key: "createdAt", required: true },
       // Teams are on hold. Reserved so a future `teams` table can link rows.
       { type: "varchar", key: "teamId", size: 64 },

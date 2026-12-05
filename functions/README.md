@@ -11,6 +11,7 @@ never in Netlify and never `NEXT_PUBLIC_`.
 | `razorpay-verify`        | HMAC check of the checkout signature                               |
 | `razorpay-webhook`       | Signed webhook handler, idempotent on Razorpay IDs                 |
 | `set-college-logo`       | POC can set only their own college's logo (team check server-side) |
+| `approve-registration`   | POC/admin approve or reject; writes only status and approvedBy     |
 | `email-gateway-skeleton` | Planned UTR matching from UPI alert emails                         |
 
 `_shared/log-payment-event.ts` is the only writer for `payment_events` and
