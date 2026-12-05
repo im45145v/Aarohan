@@ -33,7 +33,15 @@ export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;
 export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway"] as const;
-export const PAYMENT_STATUS = ["pending", "submitted", "verified", "failed", "refunded"] as const;
+export const PAYMENT_STATUS = [
+  "pending",
+  "pending_review",
+  "duplicate_flagged",
+  "verified",
+  "rejected",
+  "failed",
+  "refunded",
+] as const;
 /**
  * PRIVATE. Used only to place a participant in a men's or women's category.
  * Never shown on public pages or the medal table.

@@ -14,9 +14,8 @@ import {
   fetchRegistrationsForCollege,
   approveOrRejectRegistration,
   approvalErrorMessage,
-  type RegistrationWithPayment,
 } from "@/lib/appwrite/poc";
-import type { RegistrationStatus, PaymentStatus, CollegeRow } from "@/lib/appwrite/types";
+import type { RegistrationStatus, PaymentStatus } from "@/lib/appwrite/types";
 
 type FilterTab = "pending" | "approved" | "rejected";
 
@@ -29,7 +28,11 @@ function statusPill(status: RegistrationStatus) {
 function paymentStatusPill(status: PaymentStatus | undefined) {
   if (!status || status === "pending") return <StatusPill tone="pending">Not paid</StatusPill>;
   if (status === "verified") return <StatusPill tone="good">Paid</StatusPill>;
-  if (status === "submitted") return <StatusPill tone="pending">Under review</StatusPill>;
+  if (status === "pending_review" || status === "duplicate_flagged") {
+    return <StatusPill tone="pending">Under review</StatusPill>;
+  }
+  if (status === "rejected") return <StatusPill tone="pending">Rejected</StatusPill>;
+  if (status === "failed") return <StatusPill tone="pending">Failed</StatusPill>;
   if (status === "refunded") return <StatusPill tone="pending">Refunded</StatusPill>;
   return <StatusPill tone="pending">Pending</StatusPill>;
 }
