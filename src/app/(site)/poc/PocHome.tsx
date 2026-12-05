@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import Image from "next/image";
+import { useCallback, useState, type ChangeEvent } from "react";
 import { PageTitle } from "@/components/PageTitle";
 import { RequireStaff } from "@/components/RequireSession";
 import { Chip, CollegeBadge, EmptyState, StatusPill } from "@/components/ui";
@@ -15,6 +16,7 @@ import {
   approveOrRejectRegistration,
   approvalErrorMessage,
 } from "@/lib/appwrite/poc";
+import { logoUploadMessage, uploadCollegeLogo } from "@/lib/appwrite/set-college-logo";
 import type { RegistrationStatus, PaymentStatus } from "@/lib/appwrite/types";
 
 type FilterTab = "pending" | "approved" | "rejected";
@@ -118,6 +120,12 @@ export function PocHome() {
         }
       />
 
+      {!isAdmin && pocSlugs.length === 1 && (
+        <div className="mb-6">
+          <CollegeLogoCard collegeSlug={pocSlugs[0]} />
+        </div>
+      )}
+
       {isAdmin && (
         <div className="mb-6">
           <p className="text-caption text-fg-2 mb-2 font-bold uppercase tracking-[0.14em]">College</p>
@@ -135,6 +143,12 @@ export function PocHome() {
               </Chip>
             ))}
           </div>
+        </div>
+      )}
+
+      {isAdmin && selectedCollegeSlug && (
+        <div className="mb-6">
+          <CollegeLogoCard collegeSlug={selectedCollegeSlug} />
         </div>
       )}
 
@@ -246,5 +260,95 @@ export function PocHome() {
         </div>
       )}
     </RequireStaff>
+  );
+}
+
+function CollegeLogoCard({ collegeSlug }: { collegeSlug: string }) {
+  const college = collegeBySlug(collegeSlug);
+  const collegesData = useResource(fetchColleges);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const logoFileId =
+    collegesData.data?.find((c) => c.slug === collegeSlug)?.logoFileId ?? null;
+
+  const handleFileChange = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        setError("Only PNG, JPG, and WebP images are allowed.");
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        setError("The file is too large. Maximum size is 2 MB.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+
+      setUploading(true);
+      setError("");
+
+      try {
+        await uploadCollegeLogo(collegeSlug, file);
+        collegesData.reload();
+        setPreview(null);
+      } catch (err) {
+        setError(logoUploadMessage(err));
+        setPreview(null);
+      } finally {
+        setUploading(false);
+      }
+    },
+    [collegeSlug, collegesData],
+  );
+
+  return (
+    <div className="bg-bg-2 border-line rounded-2 border p-4">
+      <h2 className="text-title font-bold mb-3">College logo</h2>
+      <div className="flex items-start gap-4">
+        <div className="shrink-0">
+          {preview ? (
+            <Image
+              src={preview}
+              alt="Logo preview"
+              width={80}
+              height={80}
+              className="rounded-full object-cover"
+              style={{ width: 80, height: 80 }}
+            />
+          ) : (
+            <CollegeBadge slug={collegeSlug} logoFileId={logoFileId} size={80} />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-body text-fg-2 mb-2">
+            {logoFileId
+              ? `Current logo for ${college?.name ?? collegeSlug}.`
+              : `No logo uploaded yet for ${college?.name ?? collegeSlug}.`}
+          </p>
+          <label className="btn btn-primary inline-block cursor-pointer">
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              disabled={uploading}
+              className="sr-only"
+            />
+            {uploading ? "Uploading..." : "Upload logo"}
+          </label>
+          <p className="text-caption text-fg-3 mt-2">PNG, JPG, or WebP • 2 MB max</p>
+          {error ? <p className="text-caption text-red-600 mt-2">{error}</p> : null}
+        </div>
+      </div>
+    </div>
   );
 }
