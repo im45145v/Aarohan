@@ -55,8 +55,18 @@ export type RegistrationStatus = "pending" | "approved" | "rejected";
 export interface RegistrationRow extends BaseRow {
   userId: string;
   collegeId: string;
+  rollNo: string;
+  phone: string;
+  email: string;
+  gender: "male" | "female";
   sports: string[];
   status: RegistrationStatus;
+  approvedBy?: string | null;
+  overrideLateEntry?: boolean | null;
+  overrideFeeWaived?: boolean | null;
+  overrideNote?: string | null;
+  createdAt: string;
+  teamId?: string | null;
 }
 
 export type PaymentStatus = "pending" | "submitted" | "verified" | "failed" | "refunded";
