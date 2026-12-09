@@ -14,7 +14,7 @@ export function HomeDays() {
   if (!nav.canSee("/schedule")) return null;
   return (
     <section className="dsection" aria-labelledby="three-days">
-      <div className="sh">
+      <div className="sh" data-reveal>
         <h2 id="three-days" className="d">
           Three days
         </h2>
@@ -25,7 +25,7 @@ export function HomeDays() {
       </div>
       <div className="days3">
         {SAMPLE_DAYS.map((d, i) => (
-          <div key={d.day} className="day">
+          <div key={d.day} className="day" data-reveal style={{ ["--i" as string]: i }}>
             <div className="top">
               <div>
                 <p className="lbl text-fg-3">

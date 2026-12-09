@@ -11,6 +11,8 @@ import { VisibilityProvider } from "@/lib/VisibilityProvider";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { BottomTabBar } from "@/components/BottomTabBar";
+import { ScrollRoot } from "@/components/ScrollRoot";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 // Anton is self-hosted from the brand kit (SIL OFL, see src/fonts/OFL.txt).
@@ -50,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // suppressHydrationWarning: the inline script below may set data-theme before React hydrates.
     <html
       lang="en-IN"
-      className={`${anton.variable} ${montserrat.variable} h-full antialiased`}
+      className={`${anton.variable} ${montserrat.variable} js h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -59,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <AuthProvider>
           <VisibilityProvider>
+            <ScrollRoot />
             <a
               href="#main"
               className="bg-fg text-bg sr-only z-50 px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

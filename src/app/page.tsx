@@ -4,9 +4,9 @@ import { ArrowRight, ArrowUpRight, CalendarDays, MapPin, Medal, Trophy, Users } 
 import { ARENA_GROUPS } from "@/data/arena";
 import { COLLEGES } from "@/data/colleges";
 import { FEST } from "@/data/fest";
-import { PHOTO_HERO_COLLAGE, PHOTO_HERO_FOOTBALL } from "@/data/placeholders";
 import { SPORT_EVENTS } from "@/data/sports";
 import { HomeDays } from "@/components/HomeDays";
+import { HomeHero } from "@/components/HomeHero";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ICON = { size: 20, strokeWidth: 2, "aria-hidden": true } as const;
@@ -17,47 +17,20 @@ export default function HomePage() {
   const events = SPORT_EVENTS.length;
   return (
     <main id="main" className="flex-1">
-      {/* Mobile and tablet: dark poster hero, then the page in the current theme. */}
+      {/* Poster (mobile) + pinned stage (desktop). CSS picks which paints. */}
+      <HomeHero />
+
+      {/* Mobile and tablet body under the poster. */}
       <div className="mhome">
-        <section className="poster" aria-label="Aarohan 3.0">
-          <div className="sl s1" />
-          <div className="sl s2" />
-          <div className="sl s3" />
-          {/* PLACEHOLDER PHOTO: replace with real fest photo */}
-          <Image
-            src={PHOTO_HERO_COLLAGE.src}
-            alt={PHOTO_HERO_COLLAGE.alt}
-            width={PHOTO_HERO_COLLAGE.width}
-            height={PHOTO_HERO_COLLAGE.height}
-            sizes="340px"
-            priority
-            className="collage"
-          />
-          <div className="pscr" />
-          <div className="pc">
-            <p className="lbl" style={{ color: "var(--on-photo-muted)", fontSize: 10 }}>
-              {FEST.host} presents
-            </p>
-            <h1 className="d hl" style={{ marginTop: 12 }}>
-              <span className="it">
-                Three days.
-                <br />
-                One arena.
-              </span>
-              <br />
-              <span className="it gl">Endless glory.</span>
-            </h1>
-          </div>
-        </section>
         <div className="mx-auto max-w-[760px] px-5 pt-4 pb-(--dock)">
-          <p className="dv">
+          <p className="dv" data-reveal style={{ ["--i" as string]: 0 }}>
             <CalendarDays size={17} strokeWidth={2} aria-hidden="true" />
             <span>25 to 27 Dec 2026</span>
             <em />
             <MapPin size={17} strokeWidth={2} aria-hidden="true" />
             <span>{FEST.venue}</span>
           </p>
-          <div className="ctas">
+          <div className="ctas" data-reveal style={{ ["--i" as string]: 1 }}>
             <Link href="/register" className="btn btn-primary btn-sk">
               Register <ArrowUpRight size={16} strokeWidth={2} aria-hidden="true" />
             </Link>
@@ -65,7 +38,7 @@ export default function HomePage() {
               Explore sports
             </Link>
           </div>
-          <dl className="tiles glass">
+          <dl className="tiles glass" data-reveal style={{ ["--i" as string]: 2 }}>
             {[
               { Icon: CalendarDays, n: days, label: "Days" },
               { Icon: Users, n: iims, label: "IIMs" },
@@ -81,7 +54,7 @@ export default function HomePage() {
               </div>
             ))}
           </dl>
-          <div id="arena" className="mt-5 flex items-center justify-between gap-3">
+          <div id="arena" className="mt-5 flex items-center justify-between gap-3" data-reveal>
             <h2 className="d it" style={{ fontSize: 26 }}>
               Explore the arena
             </h2>
@@ -90,8 +63,14 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="arena-row">
-            {ARENA_GROUPS.map((g) => (
-              <Link key={g.key} href="/register" className={`arena-card ${g.edge}`}>
+            {ARENA_GROUPS.map((g, i) => (
+              <Link
+                key={g.key}
+                href="/register"
+                className={`arena-card ${g.edge}`}
+                data-reveal
+                style={{ ["--i" as string]: i }}
+              >
                 {/* PLACEHOLDER PHOTO: replace with real fest photo */}
                 <Image src={g.photo.src} alt="" fill sizes="150px" />
                 <span className="d">{g.title.replace(" sports", "")}</span>
@@ -104,53 +83,9 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Desktop: full-bleed hero, stat strip, the arena, three days. */}
-      <section className="dhero" aria-label="Aarohan 3.0">
-        <div className="ph">
-          {/* PLACEHOLDER PHOTO: replace with real fest photo */}
-          <Image
-            src={PHOTO_HERO_FOOTBALL.src}
-            alt={PHOTO_HERO_FOOTBALL.alt}
-            fill
-            sizes="(min-width: 1024px) 56vw, 0px"
-          />
-        </div>
-        <div className="scrim" />
-        <div className="sl" style={{ left: "53.5%", width: 22, background: "var(--color-blue)" }} />
-        <div className="sl" style={{ left: "55.8%", width: 8, background: "var(--color-gold)" }} />
-        <div className="copy">
-          <p className="lbl" style={{ color: "var(--on-photo-muted)" }}>
-            {FEST.host} presents · Inter-IIM sports fest
-          </p>
-          <h1 className="d hl">
-            Three days.
-            <br />
-            One arena.
-            <br />
-            <em>Endless glory.</em>
-          </h1>
-          <p className="meta">
-            <span>
-              <CalendarDays size={18} strokeWidth={2} aria-hidden="true" />
-              25 to 27 December 2026
-            </span>
-            <span>
-              <MapPin size={18} strokeWidth={2} aria-hidden="true" />
-              {FEST.venue}, {FEST.city}
-            </span>
-          </p>
-          <div className="cta">
-            <Link href="/register" className="btn btn-primary">
-              Register <ArrowUpRight size={16} strokeWidth={2} aria-hidden="true" />
-            </Link>
-            <Link href="#arena-d" className="btn btn-ghost" style={{ color: "var(--color-paper)" }}>
-              Explore sports
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Desktop: stat strip, the arena, three days. */}
       <dl className="dstats glass">
-        <div>
+        <div data-reveal style={{ ["--i" as string]: 0 }}>
           <dd>
             <b>{pad(days)}</b>
           </dd>
@@ -158,7 +93,7 @@ export default function HomePage() {
             <small>Days of competition</small>
           </dt>
         </div>
-        <div>
+        <div data-reveal style={{ ["--i" as string]: 1 }}>
           <dd>
             <b>{pad(iims)}</b>
           </dd>
@@ -166,7 +101,7 @@ export default function HomePage() {
             <small>IIMs competing</small>
           </dt>
         </div>
-        <div>
+        <div data-reveal style={{ ["--i" as string]: 2 }}>
           <dd>
             <b>{events}</b>
           </dd>
@@ -174,7 +109,7 @@ export default function HomePage() {
             <small>Events, men&apos;s and women&apos;s</small>
           </dt>
         </div>
-        <div>
+        <div data-reveal style={{ ["--i" as string]: 3 }}>
           <dd>
             <b className="hl">01</b>
           </dd>
@@ -184,7 +119,7 @@ export default function HomePage() {
         </div>
       </dl>
       <section id="arena-d" className="dsection" aria-labelledby="the-arena">
-        <div className="sh">
+        <div className="sh" data-reveal>
           <h2 id="the-arena" className="d">
             The arena
           </h2>
@@ -194,8 +129,14 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="cats">
-          {ARENA_GROUPS.map((g) => (
-            <Link key={g.key} href="/register" className={`cat ${g.edge}`}>
+          {ARENA_GROUPS.map((g, i) => (
+            <Link
+              key={g.key}
+              href="/register"
+              className={`cat ${g.edge}`}
+              data-reveal
+              style={{ ["--i" as string]: i }}
+            >
               {/* PLACEHOLDER PHOTO: replace with real fest photo */}
               <Image src={g.photo.src} alt="" fill sizes="(min-width: 1024px) 22vw, 0px" />
               <span className="edge" />

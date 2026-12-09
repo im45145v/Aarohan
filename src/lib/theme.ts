@@ -10,8 +10,9 @@ import { useSyncExternalStore } from "react";
 export type ThemeChoice = "light" | "dark" | "system";
 export const THEME_KEY = "aarohan-theme";
 
-/** Runs in <head> before first paint so the page never flashes the wrong theme. */
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+/** Runs in <head> before first paint so the page never flashes the wrong theme.
+ *  Also marks `js` early so Scrolltide reveal targets can hide without a flash of blank content. */
+export const THEME_INIT_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 const listeners = new Set<() => void>();
 

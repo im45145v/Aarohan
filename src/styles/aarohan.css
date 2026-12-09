@@ -28,6 +28,27 @@
   }
 }
 
+/* Scrolltide reveals: hidden only after the early `js` class lands. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 @layer base {
   /* Photo overlays stay dark in both themes. */
   :root {
@@ -55,6 +76,8 @@
   html {
     background: var(--bg);
     color: var(--fg);
+    /* clip, not hidden: sticky pins stay relative to the viewport. */
+    overflow-x: clip;
   }
   body {
     font-family: var(--font-body);
@@ -64,6 +87,7 @@
     text-align: left;
     background: var(--bg);
     color: var(--fg);
+    overflow-x: clip;
   }
   :focus-visible {
     outline: 2px solid var(--fg);
@@ -555,6 +579,7 @@
     max-width: none;
     mix-blend-mode: screen;
     filter: contrast(1.15);
+    will-change: transform;
   }
   .poster .pscr {
     position: absolute;
@@ -734,18 +759,40 @@
     --e: var(--color-paper);
   }
 
-  /* Desktop Home */
-  .dhero {
-    position: relative;
+  /* Desktop Home — pinned scroll stage (Scrolltide engine pattern). */
+  .hero-stage {
     display: none;
-    height: 780px;
+    position: relative;
+    height: 280svh;
+  }
+  .hero-stage__pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .hero-apron {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 40vh;
+    background: var(--bg);
+    pointer-events: none;
+  }
+  .dhero {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
     background: var(--poster-bg-2);
     color: var(--color-paper);
   }
   @media (min-width: 1024px) {
-    .dhero {
+    .hero-stage {
       display: block;
+    }
+    .poster {
+      display: none;
     }
     .mhome {
       display: none;
@@ -755,6 +802,8 @@
     position: absolute;
     inset: 0 0 0 46%;
     clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
+    will-change: transform;
+    transform-origin: 70% 40%;
   }
   .dhero .ph img {
     object-fit: cover;
@@ -767,6 +816,7 @@
     width: 22px;
     transform: skewX(var(--slant));
     z-index: 2;
+    will-change: transform;
     -webkit-mask: linear-gradient(180deg, #000 55%, transparent 92%);
     mask: linear-gradient(180deg, #000 55%, transparent 92%);
   }
@@ -780,12 +830,13 @@
   .dhero .copy {
     position: absolute;
     left: 80px;
-    top: 190px;
-    width: 760px;
+    top: max(120px, 18svh);
+    width: min(760px, 48vw);
     z-index: 3;
+    will-change: transform, opacity;
   }
   .dhero .hl {
-    font-size: 112px;
+    font-size: clamp(64px, 7.2vw, 112px);
     line-height: 0.9;
     margin: 22px 0 26px;
   }
@@ -812,7 +863,7 @@
   }
   .dstats {
     position: relative;
-    margin: -64px 80px 0;
+    margin: -48px 80px 0;
     height: 128px;
     border-radius: var(--radius-3);
     display: none;
