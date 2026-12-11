@@ -1,7 +1,7 @@
 /**
  * email-gateway-skeleton (STUB)
  *
- * Future third payment mode ("email_gateway"): parse UPI credit alert emails
+ * Deprecated / future payment mode ("email_gateway"): parse UPI credit alert emails
  * sent to the committee mailbox (COMMITTEE_EMAIL) and match them to submitted
  * UTRs, so manual UPI payments can be confirmed without eyeballing a bank app.
  *

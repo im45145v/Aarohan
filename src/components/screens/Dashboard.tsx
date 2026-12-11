@@ -13,8 +13,9 @@ import {
 } from "@/lib/appwrite/data";
 import type { EventRow, PaymentRow, PaymentSettings, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { timeIST } from "@/lib/format";
+import { formatInr, timeIST } from "@/lib/format";
 import { canUpdateRegistration } from "@/lib/registration";
+import { useHydrated } from "@/lib/useHydrated";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
@@ -22,7 +23,12 @@ import { SlashLoader, SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { generateQrToken } from "@/lib/appwrite/check-in";
-import { paymentActionErrorMessage, submitUtr } from "@/lib/appwrite/payments";
+import {
+  initiateSbiEpay,
+  paymentActionErrorMessage,
+  submitSbiEpayForm,
+  submitUtr,
+} from "@/lib/appwrite/payments";
 import { QrCode } from "./QrCode";
 import { UpiPayPreview } from "./UpiPayPreview";
 
@@ -92,25 +98,77 @@ function UtrForm({
   );
 }
 
+function SbiPayCard({
+  regId,
+  amount,
+  instructions,
+  retryLabel,
+}: {
+  regId: string;
+  amount: number;
+  instructions: string;
+  retryLabel?: boolean;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  async function startPay() {
+    setBusy(true);
+    setError("");
+    try {
+      const { form } = await initiateSbiEpay(regId);
+      submitSbiEpayForm(form);
+    } catch (err) {
+      setError(paymentActionErrorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Pay with SBI ePay" className="bg-bg-2 border-line rounded-2 border p-3.5">
+      <p className="text-body font-bold">Registration fee</p>
+      <p className="text-fg mt-1 text-2xl font-bold tabular-nums">{formatInr(amount)}</p>
+      <p className="text-fg-2 text-body mt-2">
+        {instructions ||
+          "You will be redirected to SBI ePay to pay securely. Card, net banking and UPI are handled by the bank — we never see your payment details."}
+      </p>
+      {error ? (
+        <p role="alert" className="text-caption mt-2 text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => void startPay()}
+        disabled={busy}
+        className="bg-gold text-ink rounded-1 mt-3 w-full px-4 py-2.5 font-bold disabled:opacity-50"
+      >
+        {busy ? "Redirecting…" : retryLabel ? "Pay again with SBI ePay" : "Pay with SBI ePay"}
+      </button>
+    </section>
+  );
+}
+
 function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSectionProps) {
   const [utr, setUtr] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  const canSubmit = payment?.status === "pending" || payment?.status === "rejected" || !payment;
+  const amount = settings.amount;
+  const instructions = settings.instructions ?? "";
+  const sbiLive = settings.activeMode === "sbi_epay" && settings.sbiEpayEnabled !== false;
+  // Deprecated manual UPI path — only if an admin re-activates it later.
+  const manualUpiLive = settings.activeMode === "manual_upi";
   const upiId = settings.upiId ?? "";
   const payeeName = settings.payeeName ?? "";
-  const amount = settings.amount;
   const note = settings.upiNote ?? "";
-  const instructions = settings.instructions ?? "";
+  const canSubmitUtr = payment?.status === "pending" || payment?.status === "rejected" || !payment;
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleUtrSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || !utr.trim()) return;
-
+    if (!canSubmitUtr || !utr.trim()) return;
     setSubmitting(true);
     setError("");
-
     try {
       await submitUtr(regId, utr.trim());
       setUtr("");
@@ -147,43 +205,63 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
     );
   }
 
-  const utrForm = upiId ? (
-    <UtrForm
-      utr={utr}
-      setUtr={setUtr}
-      submitting={submitting}
-      error={error}
-      onSubmit={handleSubmit}
-      submitLabel={payment?.status === "rejected" ? "Resubmit UTR" : "Submit UTR"}
+  const sbiCard = sbiLive ? (
+    <SbiPayCard
+      regId={regId}
+      amount={amount}
+      instructions={instructions}
+      retryLabel={payment?.status === "rejected" || payment?.status === "failed"}
     />
   ) : null;
 
-  const payCard = upiId ? (
-    <UpiPayPreview
-      upiId={upiId}
-      payeeName={payeeName || "Aarohan"}
-      amount={amount}
-      note={note}
-      instructions={instructions}
-    >
-      {utrForm}
-    </UpiPayPreview>
-  ) : (
-    <section className="bg-bg-2 border-line rounded-2 border p-3.5">
-      <p className="text-body font-bold">Payment details coming soon</p>
-      <p className="text-fg-2 text-body mt-1">The organising committee is still setting up UPI.</p>
-    </section>
-  );
+  const upiCard =
+    manualUpiLive && upiId ? (
+      <UpiPayPreview
+        upiId={upiId}
+        payeeName={payeeName || "Aarohan"}
+        amount={amount}
+        note={note}
+        instructions={instructions}
+      >
+        <UtrForm
+          utr={utr}
+          setUtr={setUtr}
+          submitting={submitting}
+          error={error}
+          onSubmit={handleUtrSubmit}
+          submitLabel={payment?.status === "rejected" ? "Resubmit UTR" : "Submit UTR"}
+        />
+      </UpiPayPreview>
+    ) : null;
 
-  if (payment?.status === "rejected") {
+  const payCard =
+    sbiCard ??
+    upiCard ??
+    (
+      <section className="bg-bg-2 border-line rounded-2 border p-3.5">
+        <p className="text-body font-bold">Payment details coming soon</p>
+        <p className="text-fg-2 text-body mt-1">
+          The organising committee is still finishing payment setup.
+        </p>
+      </section>
+    );
+
+  if (payment?.status === "rejected" || payment?.status === "failed") {
     return (
       <div className="mt-3 space-y-3">
-        <section aria-label="Payment rejected" className="bg-bg-2 border-line rounded-2 border p-3.5">
-          <p className="text-body font-bold">Payment rejected</p>
+        <section
+          aria-label={payment.status === "failed" ? "Payment failed" : "Payment rejected"}
+          className="bg-bg-2 border-line rounded-2 border p-3.5"
+        >
+          <p className="text-body font-bold">
+            {payment.status === "failed" ? "Payment failed" : "Payment rejected"}
+          </p>
           {payment.rejectionReason ? (
             <p className="text-fg-2 text-body mt-1">Reason: {payment.rejectionReason}</p>
           ) : null}
-          <p className="text-fg-3 text-caption mt-1">Pay again with the details below, then submit a new UTR.</p>
+          <p className="text-fg-3 text-caption mt-1">
+            {sbiLive ? "You can try paying again with SBI ePay." : "Pay again, then submit a new UTR."}
+          </p>
         </section>
         {payCard}
       </div>
@@ -196,6 +274,10 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
 /** Participant dashboard: pass, per-event status, payment and starred matches. Reads only the signed-in user's rows. */
 export function Dashboard() {
   const { user } = useAuth();
+  const hydrated = useHydrated();
+  const paymentReturn = hydrated
+    ? new URLSearchParams(window.location.search).get("payment")
+    : null;
   const userId = user?.id ?? "";
   const reg = useResource(useCallback(() => fetchMyRegistration(userId), [userId]));
   const regId = reg.data?.$id ?? "";
@@ -203,6 +285,13 @@ export function Dashboard() {
     useCallback(() => (regId ? fetchMyPayment(regId) : Promise.resolve(null)), [regId]),
   );
   const settings = useResource(fetchPaymentSettings);
+  const paymentReload = payment.reload;
+
+  useEffect(() => {
+    if (paymentReturn === "success" || paymentReturn === "failed") {
+      paymentReload();
+    }
+  }, [paymentReturn, paymentReload]);
   // Starred matches and venue names appear only when the viewer can see those pages.
   const nav = useNavState();
   const canSchedule = nav.canSee("/schedule");
@@ -271,6 +360,22 @@ export function Dashboard() {
 
   return (
     <div>
+      {paymentReturn === "success" ? (
+        <p role="status" className="text-body bg-bg-2 border-line rounded-2 mb-3 border p-3 font-bold">
+          Payment received. Refresh if the status below has not updated yet.
+        </p>
+      ) : null}
+      {paymentReturn === "failed" ? (
+        <p role="status" className="text-body bg-bg-2 border-line rounded-2 mb-3 border p-3 font-bold">
+          Payment did not go through. You can try again below.
+        </p>
+      ) : null}
+      {paymentReturn === "error" ? (
+        <p role="alert" className="text-body mb-3 rounded-2 border border-red-500/40 p-3 font-bold text-red-700 dark:text-red-400">
+          We could not confirm the payment. If money was deducted, contact the committee with your bank
+          reference.
+        </p>
+      ) : null}
       <section
         id="pass"
         aria-label="Athlete pass"

@@ -93,6 +93,12 @@ export interface PaymentRow extends BaseRow {
   submittedAt?: string | null;
   reviewedAt?: string | null;
   reviewedBy?: string | null;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  /** Merchant order number sent to SBI ePay (usually the payment row ID). */
+  sbiOrderNo?: string | null;
+  /** SBI ATRN / reference ID after a successful capture. */
+  sbiRefId?: string | null;
 }
 
 export interface PaymentSettings {
@@ -100,9 +106,12 @@ export interface PaymentSettings {
   upiId?: string | null;
   payeeName?: string | null;
   amount: number;
-  razorpayEnabled: boolean;
-  /** Participant-facing help under the pay card (how to find UTR, remarks, etc.). */
+  /** Deprecated. Kept on the row; runtime ignores it. */
+  razorpayEnabled?: boolean;
+  /** Primary gateway switch for SBI ePay. Missing on old rows → treat as enabled. */
+  sbiEpayEnabled?: boolean;
+  /** Participant-facing help under the pay card. */
   instructions?: string | null;
-  /** Optional UPI transaction note (`tn`) embedded in the pay QR / deep link. */
+  /** Optional UPI transaction note (`tn`) for the deprecated manual UPI path. */
   upiNote?: string | null;
 }

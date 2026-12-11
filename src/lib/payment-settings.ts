@@ -2,7 +2,13 @@
  * Pure helpers for settings/payment validation. Used by the admin UI, the
  * set-payment Function, and unit tests.
  */
-import { PAYMENT_MODES, type PaymentMode } from "@/lib/appwrite/ids";
+import {
+  DEFAULT_PAYMENT_MODE,
+  isActivePaymentMode,
+  isDeprecatedPaymentMode,
+  PAYMENT_MODES,
+  type PaymentMode,
+} from "@/lib/appwrite/ids";
 import type { PaymentSettings } from "@/lib/appwrite/types";
 
 /** Basic VPA shape: local-part @ handle, no spaces. */
@@ -14,6 +20,7 @@ export type PaymentSettingsInput = {
   amount: number;
   activeMode?: string;
   razorpayEnabled?: boolean;
+  sbiEpayEnabled?: boolean;
   /** Shown under the participant pay card. */
   instructions?: string | null;
   /** Optional UPI `tn` (transaction note) embedded in the pay QR / deep link. */
@@ -33,8 +40,9 @@ export function isValidUpiId(upiId: string): boolean {
 }
 
 /**
- * Validates admin edits to settings/payment. UPI ID and payee name are required
- * for manual_upi (the live mode). Amount must be a finite number greater than 0.
+ * Validates admin edits to settings/payment.
+ * Live mode is SBI ePay only; manual UPI / Razorpay / email_gateway stay in the
+ * schema but cannot be activated until ACTIVE_PAYMENT_MODES is widened again.
  */
 export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValidation {
   if (!raw || typeof raw !== "object") {
@@ -55,8 +63,10 @@ export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValid
         ? Number(amountRaw)
         : NaN;
 
-  const activeMode = isPaymentMode(body.activeMode) ? body.activeMode : "manual_upi";
+  const requestedMode = isPaymentMode(body.activeMode) ? body.activeMode : DEFAULT_PAYMENT_MODE;
   const razorpayEnabled = body.razorpayEnabled === true;
+  // Default on when omitted so seeds / older clients stay on SBI.
+  const sbiEpayEnabled = body.sbiEpayEnabled !== false;
 
   if (!payeeName) return { ok: false, error: "payee_required", field: "payeeName" };
   if (payeeName.length > 128) return { ok: false, error: "payee_too_long", field: "payeeName" };
@@ -73,25 +83,35 @@ export function validatePaymentSettingsInput(raw: unknown): PaymentSettingsValid
     return { ok: false, error: "upi_note_too_long", field: "upiNote" };
   }
 
-  if (activeMode === "manual_upi") {
-    if (!upiId) return { ok: false, error: "upi_required", field: "upiId" };
-    if (!isValidUpiId(upiId)) return { ok: false, error: "invalid_upi", field: "upiId" };
-  } else if (upiId && !isValidUpiId(upiId)) {
+  if (upiId && !isValidUpiId(upiId)) {
     return { ok: false, error: "invalid_upi", field: "upiId" };
   }
 
-  if (activeMode === "razorpay" && !razorpayEnabled) {
-    return { ok: false, error: "razorpay_disabled", field: "razorpayEnabled" };
+  if (isDeprecatedPaymentMode(requestedMode)) {
+    return { ok: false, error: "mode_deprecated", field: "activeMode" };
+  }
+  if (!isActivePaymentMode(requestedMode)) {
+    return { ok: false, error: "mode_unavailable", field: "activeMode" };
+  }
+
+  if (requestedMode === "sbi_epay" && !sbiEpayEnabled) {
+    return { ok: false, error: "sbi_epay_disabled", field: "sbiEpayEnabled" };
+  }
+
+  // Hard-block re-enabling Razorpay while it is deprecated.
+  if (razorpayEnabled) {
+    return { ok: false, error: "razorpay_deprecated", field: "razorpayEnabled" };
   }
 
   return {
     ok: true,
     value: {
-      activeMode,
+      activeMode: requestedMode,
       upiId: upiId || null,
       payeeName,
       amount,
-      razorpayEnabled,
+      razorpayEnabled: false,
+      sbiEpayEnabled,
       instructions: instructions || null,
       upiNote: upiNote || null,
     },

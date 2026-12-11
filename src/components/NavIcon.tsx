@@ -3,7 +3,6 @@ import {
   CircleUser,
   ClipboardPen,
   House,
-  LogIn,
   LogOut,
   MapPin,
   Medal,

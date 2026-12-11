@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { UpiPayPreview } from "@/components/screens/UpiPayPreview";
 import { SlashLoader } from "@/components/Wordmark";
 import { fetchPaymentSettings } from "@/lib/appwrite/data";
@@ -9,71 +9,78 @@ import {
   savePaymentSettings,
 } from "@/lib/appwrite/set-payment";
 import { formatInr } from "@/lib/format";
+import { useResource } from "@/lib/useResource";
 
 /**
- * Admin settings: edit settings/payment (UPI ID, payee, fee, instructions, UPI
- * note) with a live QR / deep-link preview of what participants see.
+ * Admin settings: fee + SBI ePay (live). Manual UPI / Razorpay fields stay
+ * editable for a future re-enable but cannot be activated while deprecated.
  */
 export function PaymentSettingsForm() {
-  const [upiId, setUpiId] = useState("");
-  const [payeeName, setPayeeName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [upiNote, setUpiNote] = useState("");
-  const [activeMode, setActiveMode] = useState("manual_upi");
-  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
+  const remote = useResource(fetchPaymentSettings);
+  const [upiId, setUpiId] = useState<string | null>(null);
+  const [payeeName, setPayeeName] = useState<string | null>(null);
+  const [amount, setAmount] = useState<string | null>(null);
+  const [instructions, setInstructions] = useState<string | null>(null);
+  const [upiNote, setUpiNote] = useState<string | null>(null);
+  const [sbiEpayEnabled, setSbiEpayEnabled] = useState<boolean | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState("");
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [seeded, setSeeded] = useState(false);
 
-  const snapshotOf = (v: {
-    upiId: string;
-    payeeName: string;
-    amount: string;
-    instructions: string;
-    upiNote: string;
-  }) => JSON.stringify(v);
+  const snapshotOf = useCallback(
+    (v: {
+      upiId: string;
+      payeeName: string;
+      amount: string;
+      instructions: string;
+      upiNote: string;
+      sbiEpayEnabled: boolean;
+    }) => JSON.stringify(v),
+    [],
+  );
 
-  const load = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const settings = await fetchPaymentSettings();
-      if (!settings) {
-        setError("Payment settings are not available yet. Seed settings/payment first.");
-        return;
-      }
-      const next = {
-        upiId: settings.upiId ?? "",
-        payeeName: settings.payeeName ?? "",
-        amount: String(settings.amount ?? ""),
-        instructions: settings.instructions ?? "",
-        upiNote: settings.upiNote ?? "",
-      };
-      setUpiId(next.upiId);
-      setPayeeName(next.payeeName);
-      setAmount(next.amount);
-      setInstructions(next.instructions);
-      setUpiNote(next.upiNote);
-      setActiveMode(settings.activeMode || "manual_upi");
-      setRazorpayEnabled(settings.razorpayEnabled === true);
-      setSavedSnapshot(snapshotOf(next));
-    } catch {
-      setError("Couldn't load payment settings.");
-    } finally {
-      setLoading(false);
-    }
+  // Seed local draft once from the remote row (no effect setState cascade).
+  if (remote.data && !seeded) {
+    const next = {
+      upiId: remote.data.upiId ?? "",
+      payeeName: remote.data.payeeName ?? "",
+      amount: String(remote.data.amount ?? ""),
+      instructions: remote.data.instructions ?? "",
+      upiNote: remote.data.upiNote ?? "",
+      sbiEpayEnabled: remote.data.sbiEpayEnabled !== false,
+    };
+    setUpiId(next.upiId);
+    setPayeeName(next.payeeName);
+    setAmount(next.amount);
+    setInstructions(next.instructions);
+    setUpiNote(next.upiNote);
+    setSbiEpayEnabled(next.sbiEpayEnabled);
+    setSavedSnapshot(snapshotOf(next));
+    setSeeded(true);
+  }
+
+  if (remote.loading || !seeded) return <SlashLoader label="Loading payment settings" />;
+
+  if (remote.error || !remote.data) {
+    return (
+      <p role="alert" className="text-body font-bold text-red-700 dark:text-red-400">
+        {error || "Payment settings are not available yet. Seed settings/payment first."}
+      </p>
+    );
+  }
+
+  const draft = {
+    upiId: upiId ?? "",
+    payeeName: payeeName ?? "",
+    amount: amount ?? "",
+    instructions: instructions ?? "",
+    upiNote: upiNote ?? "",
+    sbiEpayEnabled: sbiEpayEnabled !== false,
   };
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const draft = { upiId, payeeName, amount, instructions, upiNote };
-  const dirty = snapshotOf(draft) !== savedSnapshot && !loading;
-  const amountNumber = Number(amount);
+  const dirty = snapshotOf(draft) !== savedSnapshot;
+  const amountNumber = Number(draft.amount);
 
   const touch = () => setMessage("");
 
@@ -83,13 +90,14 @@ export function PaymentSettingsForm() {
     setError("");
     try {
       const saved = await savePaymentSettings({
-        upiId,
-        payeeName,
+        upiId: draft.upiId,
+        payeeName: draft.payeeName,
         amount: amountNumber,
-        activeMode,
-        razorpayEnabled,
-        instructions,
-        upiNote,
+        activeMode: "sbi_epay",
+        razorpayEnabled: false,
+        sbiEpayEnabled: draft.sbiEpayEnabled,
+        instructions: draft.instructions,
+        upiNote: draft.upiNote,
       });
       const next = {
         upiId: saved.upiId ?? "",
@@ -97,16 +105,16 @@ export function PaymentSettingsForm() {
         amount: String(saved.amount ?? ""),
         instructions: saved.instructions ?? "",
         upiNote: saved.upiNote ?? "",
+        sbiEpayEnabled: saved.sbiEpayEnabled !== false,
       };
       setUpiId(next.upiId);
       setPayeeName(next.payeeName);
       setAmount(next.amount);
       setInstructions(next.instructions);
       setUpiNote(next.upiNote);
-      setActiveMode(saved.activeMode || "manual_upi");
-      setRazorpayEnabled(saved.razorpayEnabled === true);
+      setSbiEpayEnabled(next.sbiEpayEnabled);
       setSavedSnapshot(snapshotOf(next));
-      setMessage("Saved. Participants will see these payment details on their dashboard.");
+      setMessage("Saved. Participants pay through SBI ePay on their dashboard.");
     } catch (e) {
       setError(paymentSettingsErrorMessage(e));
     } finally {
@@ -114,14 +122,12 @@ export function PaymentSettingsForm() {
     }
   };
 
-  if (loading) return <SlashLoader label="Loading payment settings" />;
-
   return (
     <div>
       <p className="text-fg-2 text-body mb-4">
-        Manual UPI details live in <code className="text-fg">settings/payment</code>. The QR and
-        &quot;Pay with UPI app&quot; link on the dashboard are generated from these fields — nothing is
-        hardcoded.
+        Live checkout is <strong className="text-fg">SBI ePay</strong>. Fee and participant
+        instructions are stored in <code className="text-fg">settings/payment</code>. Merchant
+        credentials live only in Appwrite Function env — never in the browser.
       </p>
 
       {error ? (
@@ -132,27 +138,29 @@ export function PaymentSettingsForm() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="bg-bg-2 border-line rounded-2 space-y-3 border p-4" aria-label="Payment details">
-          <label className="block">
-            <span className="text-caption text-fg-2 mb-1 block font-bold">UPI ID</span>
+          <label className="flex items-start gap-3">
             <input
-              type="text"
-              value={upiId}
+              type="checkbox"
+              checked={draft.sbiEpayEnabled}
               onChange={(e) => {
                 touch();
-                setUpiId(e.target.value);
+                setSbiEpayEnabled(e.target.checked);
               }}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="name@bank"
-              className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
+              className="mt-1"
             />
+            <span>
+              <span className="text-body block font-bold">SBI ePay enabled</span>
+              <span className="text-fg-3 text-caption block">
+                When on, approved participants can pay from the dashboard.
+              </span>
+            </span>
           </label>
 
           <label className="block">
-            <span className="text-caption text-fg-2 mb-1 block font-bold">Payee name</span>
+            <span className="text-caption text-fg-2 mb-1 block font-bold">Payee / committee name</span>
             <input
               type="text"
-              value={payeeName}
+              value={draft.payeeName}
               onChange={(e) => {
                 touch();
                 setPayeeName(e.target.value);
@@ -169,7 +177,7 @@ export function PaymentSettingsForm() {
               inputMode="decimal"
               min={0}
               step="0.01"
-              value={amount}
+              value={draft.amount}
               onChange={(e) => {
                 touch();
                 setAmount(e.target.value);
@@ -182,38 +190,56 @@ export function PaymentSettingsForm() {
           </label>
 
           <label className="block">
-            <span className="text-caption text-fg-2 mb-1 block font-bold">UPI note (optional)</span>
-            <input
-              type="text"
-              value={upiNote}
-              onChange={(e) => {
-                touch();
-                setUpiNote(e.target.value);
-              }}
-              maxLength={80}
-              placeholder="e.g. Aarohan 3.0 registration"
-              className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
-            />
-            <span className="text-fg-3 text-caption mt-1 block">
-              Embedded in the pay QR as the UPI transaction note (`tn`).
-            </span>
-          </label>
-
-          <label className="block">
             <span className="text-caption text-fg-2 mb-1 block font-bold">Instructions for participants</span>
             <textarea
-              value={instructions}
+              value={draft.instructions}
               onChange={(e) => {
                 touch();
                 setInstructions(e.target.value);
               }}
               maxLength={512}
               rows={4}
-              placeholder="Where to find the UTR, what to write in remarks, who to contact…"
+              placeholder="What to expect on SBI ePay, who to contact if a debit fails…"
               className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
             />
-            <span className="text-fg-3 text-caption mt-1 block">{instructions.length}/512</span>
+            <span className="text-fg-3 text-caption mt-1 block">{draft.instructions.length}/512</span>
           </label>
+
+          <div className="border-line rounded-1 border border-dashed p-3">
+            <p className="text-caption text-fg-2 mb-2 font-bold">Deprecated — manual UPI (inactive)</p>
+            <p className="text-fg-3 text-caption mb-3">
+              Kept for a future switch-back. Cannot be activated while SBI ePay is the only live mode.
+            </p>
+            <label className="mb-3 block">
+              <span className="text-caption text-fg-2 mb-1 block font-bold">UPI ID</span>
+              <input
+                type="text"
+                value={draft.upiId}
+                onChange={(e) => {
+                  touch();
+                  setUpiId(e.target.value);
+                }}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="name@bank"
+                className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
+              />
+            </label>
+            <label className="block">
+              <span className="text-caption text-fg-2 mb-1 block font-bold">UPI note (optional)</span>
+              <input
+                type="text"
+                value={draft.upiNote}
+                onChange={(e) => {
+                  touch();
+                  setUpiNote(e.target.value);
+                }}
+                maxLength={80}
+                placeholder="e.g. Aarohan 3.0 registration"
+                className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
+              />
+            </label>
+          </div>
 
           <div className="pt-1">
             <p className="text-fg-3 text-caption mb-2.5">
@@ -231,17 +257,36 @@ export function PaymentSettingsForm() {
         </section>
 
         <div>
-          <UpiPayPreview
-            preview
-            upiId={upiId}
-            payeeName={payeeName}
-            amount={Number.isFinite(amountNumber) ? amountNumber : 0}
-            note={upiNote}
-            instructions={instructions}
-          />
-          <p className="text-fg-3 text-caption mt-3">
-            Preview updates as you type. Save to push the live dashboard values.
-          </p>
+          <section className="bg-bg-2 border-line rounded-2 border p-4" aria-label="SBI ePay summary">
+            <p className="text-body font-bold">SBI ePay</p>
+            <p className="text-fg-2 text-body mt-2">
+              Fee charged:{" "}
+              <strong className="text-fg">
+                {Number.isFinite(amountNumber) && amountNumber > 0 ? formatInr(amountNumber) : "—"}
+              </strong>
+            </p>
+            <p className="text-fg-3 text-caption mt-2">
+              Gateway: {draft.sbiEpayEnabled ? "enabled" : "disabled"}. Return URL:{" "}
+              <code className="text-fg">/api/payments/sbi/callback</code>
+            </p>
+            <p className="text-fg-3 text-caption mt-2">
+              Razorpay stubs remain in the repo but always return deprecated / 503.
+            </p>
+          </section>
+
+          {draft.upiId ? (
+            <div className="mt-4 opacity-60">
+              <p className="text-fg-3 text-caption mb-2">Inactive UPI preview (not shown to participants)</p>
+              <UpiPayPreview
+                preview
+                upiId={draft.upiId}
+                payeeName={draft.payeeName}
+                amount={Number.isFinite(amountNumber) ? amountNumber : 0}
+                note={draft.upiNote}
+                instructions={draft.instructions}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
 

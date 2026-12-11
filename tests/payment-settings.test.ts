@@ -19,36 +19,79 @@ describe("isValidUpiId", () => {
 });
 
 describe("validatePaymentSettingsInput", () => {
-  it("accepts a complete manual UPI payload", () => {
+  it("accepts an SBI ePay payload", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "fest@okaxis",
+      upiId: "",
       payeeName: "Aarohan Committee",
       amount: 942.82,
-      activeMode: "manual_upi",
+      activeMode: "sbi_epay",
+      sbiEpayEnabled: true,
       razorpayEnabled: false,
     });
     assert.equal(result.ok, true);
     if (result.ok) {
-      assert.equal(result.value.upiId, "fest@okaxis");
-      assert.equal(result.value.payeeName, "Aarohan Committee");
+      assert.equal(result.value.activeMode, "sbi_epay");
+      assert.equal(result.value.sbiEpayEnabled, true);
+      assert.equal(result.value.razorpayEnabled, false);
       assert.equal(result.value.amount, 942.82);
     }
   });
 
-  it("requires UPI ID for manual_upi", () => {
+  it("defaults to sbi_epay when mode omitted", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "",
+      payeeName: "Committee",
+      amount: 100,
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) assert.equal(result.value.activeMode, "sbi_epay");
+  });
+
+  it("rejects deprecated manual_upi activation", () => {
+    const result = validatePaymentSettingsInput({
+      upiId: "fest@okaxis",
       payeeName: "Committee",
       amount: 100,
       activeMode: "manual_upi",
     });
     assert.equal(result.ok, false);
-    if (!result.ok) assert.equal(result.error, "upi_required");
+    if (!result.ok) assert.equal(result.error, "mode_deprecated");
+  });
+
+  it("rejects deprecated razorpay activation", () => {
+    const result = validatePaymentSettingsInput({
+      payeeName: "Committee",
+      amount: 100,
+      activeMode: "razorpay",
+      razorpayEnabled: true,
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.ok(result.error === "mode_deprecated" || result.error === "razorpay_deprecated");
+  });
+
+  it("rejects turning razorpayEnabled back on", () => {
+    const result = validatePaymentSettingsInput({
+      payeeName: "Committee",
+      amount: 100,
+      activeMode: "sbi_epay",
+      razorpayEnabled: true,
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error, "razorpay_deprecated");
+  });
+
+  it("rejects sbi_epay when the switch is off", () => {
+    const result = validatePaymentSettingsInput({
+      payeeName: "Committee",
+      amount: 100,
+      activeMode: "sbi_epay",
+      sbiEpayEnabled: false,
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error, "sbi_epay_disabled");
   });
 
   it("rejects non-positive amounts", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "fest@okaxis",
       payeeName: "Committee",
       amount: 0,
     });
@@ -58,7 +101,6 @@ describe("validatePaymentSettingsInput", () => {
 
   it("rejects missing payee name", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "fest@okaxis",
       payeeName: "  ",
       amount: 100,
     });
@@ -68,7 +110,6 @@ describe("validatePaymentSettingsInput", () => {
 
   it("parses amount from a numeric string", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "fest@okaxis",
       payeeName: "Committee",
       amount: "942.82",
     });
@@ -76,24 +117,24 @@ describe("validatePaymentSettingsInput", () => {
     if (result.ok) assert.equal(result.value.amount, 942.82);
   });
 
-  it("accepts optional instructions and upi note", () => {
+  it("accepts optional instructions and stored UPI fields", () => {
     const result = validatePaymentSettingsInput({
       upiId: "fest@okaxis",
       payeeName: "Committee",
       amount: 100,
-      instructions: "Submit the 12-digit UTR from your bank app.",
+      instructions: "You will be redirected to SBI ePay.",
       upiNote: "Aarohan 3.0",
     });
     assert.equal(result.ok, true);
     if (result.ok) {
-      assert.equal(result.value.instructions, "Submit the 12-digit UTR from your bank app.");
+      assert.equal(result.value.instructions, "You will be redirected to SBI ePay.");
       assert.equal(result.value.upiNote, "Aarohan 3.0");
+      assert.equal(result.value.upiId, "fest@okaxis");
     }
   });
 
   it("rejects oversized instructions", () => {
     const result = validatePaymentSettingsInput({
-      upiId: "fest@okaxis",
       payeeName: "Committee",
       amount: 100,
       instructions: "x".repeat(513),
