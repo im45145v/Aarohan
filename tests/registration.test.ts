@@ -3,7 +3,14 @@ import { test } from "node:test";
 import { COLLEGES } from "@/data/colleges";
 import { SPORT_EVENTS, SPORT_EVENT_IDS, isSportAllowed, sportsForGender } from "@/data/sports";
 import { registrationPermissions } from "@/lib/appwrite/permissions";
-import { canUpdateRegistration, normalizePhone, validateRegistrationInput } from "@/lib/registration";
+import {
+  canUpdateRegistration,
+  clampRegistrationDraft,
+  inspectPhoneInput,
+  normalizePhone,
+  phoneFieldMessage,
+  validateRegistrationInput,
+} from "@/lib/registration";
 
 const good = {
   name: "Test Participant",
@@ -45,6 +52,14 @@ test("required fields", () => {
   assert.equal(err({ sports: [] }), "no_sports");
   assert.equal(err({ sports: ["quidditch"] }), "invalid_sport");
   assert.equal(validateRegistrationInput(null).ok, false);
+  assert.equal(validateRegistrationInput([]).ok, false);
+});
+
+test("rejects markup and control characters in name", () => {
+  assert.equal(err({ name: "<script>alert(1)</script>" }), "invalid_name");
+  assert.equal(err({ name: "Ann\u0000a" }), "invalid_name");
+  assert.equal(err({ name: "A1 Runner" }), "invalid_name");
+  assert.equal(err({ name: "O'Brien-Smith" }), "ok");
 });
 
 test("phone formats", () => {
@@ -53,6 +68,46 @@ test("phone formats", () => {
   assert.equal(normalizePhone("919876543210"), "9876543210");
   assert.equal(normalizePhone("5876543210"), null);
   assert.equal(normalizePhone("98765432"), null);
+  assert.equal(normalizePhone("98765abc10"), null);
+  assert.equal(normalizePhone("+1 9876543210"), null);
+});
+
+test("live phone inspection warns on letters immediately", () => {
+  assert.equal(inspectPhoneInput("hello").issue, "invalid_chars");
+  assert.equal(inspectPhoneInput("98ab").issue, "invalid_chars");
+  assert.equal(inspectPhoneInput("98765").issue, "incomplete");
+  assert.equal(inspectPhoneInput("5876543210").issue, "bad_start");
+  assert.equal(inspectPhoneInput("987654321098").issue, "too_long");
+  assert.equal(inspectPhoneInput("9876543210").issue, "ok");
+  assert.equal(inspectPhoneInput("+91 98765 43210").issue, "ok");
+
+  // Soft: incomplete digits do not error until blur/submit.
+  assert.equal(phoneFieldMessage("98", { touched: false, submitAttempted: false }), null);
+  assert.match(
+    phoneFieldMessage("ab", { touched: false, submitAttempted: false }) ?? "",
+    /digits only/i,
+  );
+  assert.match(
+    phoneFieldMessage("98", { touched: true, submitAttempted: false }) ?? "",
+    /10-digit/i,
+  );
+});
+
+test("clampRegistrationDraft drops unknown sports and caps length", () => {
+  const clamped = clampRegistrationDraft({
+    name: "A".repeat(200),
+    rollNo: "r".repeat(80),
+    phone: "9".repeat(40),
+    collegeId: "not-a-college",
+    gender: "alien" as never,
+    sports: ["chess", "quidditch", "chess"],
+  });
+  assert.equal(clamped.name.length, 100);
+  assert.equal(clamped.rollNo.length, 32);
+  assert.equal(clamped.phone.length, 20);
+  assert.equal(clamped.collegeId, "");
+  assert.equal(clamped.gender, "");
+  assert.deepEqual(clamped.sports, ["chess"]);
 });
 
 test("men see men's and open events; women see women's and open events", () => {

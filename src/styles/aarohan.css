@@ -229,6 +229,17 @@
     margin-top: 5px;
     line-height: 1.4;
   }
+  .f-error {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-ribbon-red);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-ribbon-red);
+  }
 
   /* Cards and panels */
   .panel {
