@@ -7,6 +7,7 @@ import { FEST } from "@/data/fest";
 import { SPORT_EVENTS } from "@/data/sports";
 import { HomeDays } from "@/components/HomeDays";
 import { HomeHero } from "@/components/HomeHero";
+import { KickIntro } from "@/components/KickIntro";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ICON = { size: 20, strokeWidth: 2, "aria-hidden": true } as const;
@@ -17,6 +18,7 @@ export default function HomePage() {
   const events = SPORT_EVENTS.length;
   return (
     <main id="main" className="flex-1">
+      <KickIntro />
       {/* Poster (mobile) + pinned stage (desktop). CSS picks which paints. */}
       <HomeHero />
 

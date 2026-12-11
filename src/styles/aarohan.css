@@ -1290,4 +1290,237 @@
       border-radius: var(--radius-4);
     }
   }
+
+  /*
+   * Kick intro — one-shot home splash (CSS timeline + KickIntro.tsx).
+   * Motion language: kinetic-sharp / Energetic. Hero = kick + ball + zoom.
+   * Transform/opacity only. --kick-ms must match INTRO_MS in KickIntro.tsx.
+   */
+  :root {
+    --kick-ms: 2400ms;
+    --kick-ease-out: cubic-bezier(0.19, 1, 0.22, 1);
+    --kick-ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
+  }
+
+  html[data-kick-intro="pending"],
+  html[data-kick-intro="playing"] {
+    overflow: hidden;
+  }
+
+  .kick-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--color-night);
+    color: var(--color-paper);
+    overflow: hidden;
+    animation: kick-intro-exit var(--kick-ms) var(--kick-ease-out) both;
+  }
+
+  .kick-intro__stage {
+    position: relative;
+    width: min(92vw, 560px);
+    aspect-ratio: 360 / 220;
+    transform-origin: 62% 78%;
+    animation: kick-intro-zoom var(--kick-ms) var(--kick-ease-move) both;
+  }
+
+  .kick-intro__pitch {
+    position: absolute;
+    inset: auto 8% 12% 8%;
+    height: 38%;
+    background:
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--color-green) 55%, transparent), transparent 70%),
+      linear-gradient(180deg, transparent, color-mix(in srgb, var(--color-charcoal) 80%, black));
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    opacity: 0.85;
+  }
+
+  .kick-intro__scene {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .kick-intro__player {
+    color: var(--color-paper);
+    transform-origin: 136px 140px;
+    animation: kick-intro-plant var(--kick-ms) var(--kick-ease-move) both;
+  }
+
+  .kick-intro__leg {
+    transform-origin: 140px 132px;
+    animation: kick-intro-leg var(--kick-ms) var(--kick-ease-out) both;
+  }
+
+  .kick-intro__ball {
+    transform-origin: 214px 178px;
+    animation: kick-intro-ball var(--kick-ms) var(--kick-ease-out) both;
+  }
+
+  .kick-intro__flare {
+    position: absolute;
+    left: 58%;
+    top: 72%;
+    width: 18%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-gold) 70%, white), transparent 68%);
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    pointer-events: none;
+    animation: kick-intro-flare var(--kick-ms) var(--kick-ease-out) both;
+  }
+
+  .kick-intro__brand {
+    position: absolute;
+    left: 50%;
+    bottom: max(28px, env(safe-area-inset-bottom, 0px));
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    transform: translateX(-50%);
+    font-size: clamp(22px, 5vw, 34px);
+    letter-spacing: 0.02em;
+    animation: kick-intro-brand var(--kick-ms) var(--kick-ease-out) both;
+  }
+
+  .kick-intro__brand .slashmark i {
+    height: 16px;
+  }
+
+  .kick-intro__skip {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+    z-index: 2;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--color-paper) 28%, transparent);
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--color-paper);
+    font: 700 12px/1 var(--font-body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .kick-intro__skip:hover,
+  .kick-intro__skip:focus-visible {
+    background: color-mix(in srgb, var(--color-paper) 12%, transparent);
+    outline: none;
+  }
+
+  @keyframes kick-intro-leg {
+    0%,
+    8% {
+      transform: rotate(38deg);
+    }
+    22% {
+      transform: rotate(-52deg);
+    }
+    100% {
+      transform: rotate(-52deg);
+    }
+  }
+
+  @keyframes kick-intro-plant {
+    0%,
+    8% {
+      transform: translate3d(-10px, 0, 0);
+    }
+    22% {
+      transform: translate3d(6px, 0, 0);
+    }
+    100% {
+      transform: translate3d(6px, 0, 0);
+    }
+  }
+
+  @keyframes kick-intro-ball {
+    0%,
+    20% {
+      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    }
+    55% {
+      transform: translate3d(46px, -58px, 0) scale(1.05) rotate(220deg);
+    }
+    100% {
+      transform: translate3d(52px, -62px, 0) scale(1.35) rotate(380deg);
+    }
+  }
+
+  @keyframes kick-intro-zoom {
+    0%,
+    28% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    72% {
+      transform: scale(3.4) translate3d(-4%, 6%, 0);
+    }
+    100% {
+      transform: scale(5.2) translate3d(-6%, 10%, 0);
+    }
+  }
+
+  @keyframes kick-intro-flare {
+    0%,
+    20% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.2);
+    }
+    28% {
+      opacity: 0.95;
+      transform: translate(-50%, -50%) scale(1.4);
+    }
+    55% {
+      opacity: 0.35;
+      transform: translate(-50%, -50%) scale(2.6);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(4);
+    }
+  }
+
+  @keyframes kick-intro-brand {
+    0%,
+    45% {
+      opacity: 0;
+      transform: translateX(-50%) translateY(8px);
+    }
+    62% {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    82%,
+    100% {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-4px);
+    }
+  }
+
+  @keyframes kick-intro-exit {
+    0%,
+    78% {
+      opacity: 1;
+      visibility: visible;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kick-intro {
+      display: none !important;
+    }
+  }
 }
