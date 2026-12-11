@@ -84,7 +84,11 @@ export async function fetchRegistrationsForCollege(
   if (FIXTURES) {
     return fx.FIXTURE_POC_REGISTRATIONS.filter(
       (r) => !collegeSlug || r.collegeSlug === collegeSlug,
-    ).map(({ collegeSlug: _ignored, ...rest }) => rest);
+    ).map((row) => {
+      const { collegeSlug: _, ...rest } = row;
+      void _;
+      return rest;
+    });
   }
 
   const aw = getAppwrite();

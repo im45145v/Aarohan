@@ -17,13 +17,18 @@ export type PaymentAction =
   | "utr_duplicate_flagged"
   | "payment_verified"
   | "payment_rejected"
-  | "admin_override";
+  | "admin_override"
+  | "sbi_initiated"
+  | "sbi_callback_received"
+  | "sbi_double_verified"
+  | "sbi_verify_failed"
+  | "sbi_payment_failed";
 
 export interface PaymentEvent {
-  /** Appwrite user ID, or a system actor such as "system:razorpay-webhook". Never a name or email. */
+  /** Appwrite user ID, or a system actor such as "system:sbi-epay-callback". Never a name or email. */
   actor: string;
   action: PaymentAction;
-  /** Payment row ID or Razorpay order/payment ID. Never a UTR plus a name together. */
+  /** Payment row ID or gateway order/payment ID. Never a UTR plus a name together. */
   paymentRef: string;
 }
 
