@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Lottie, LottieSubscription } from "lottie-react";
 
 const STORAGE_KEY = "aarohan-kick-intro";
-/** Total authored sequence length — keep in sync with CSS `--kick-ms`. */
+/** Keep in sync with CSS `--kick-ms`. Lottie is 6s @ 30fps; speed 2.5 ≈ 2.4s. */
 const INTRO_MS = 2400;
+const LOTTIE_SPEED = 2.5;
+/** Recolored Iconscout Olympic Athlete (paper/gold/blue/green on night). */
+const ATHLETE_SRC = "/animations/olympic-athlete.json";
 
 function shouldPlayIntro(): boolean {
   try {
@@ -28,10 +32,10 @@ function subscribeNoop() {
 }
 
 /**
- * One-shot home splash: silhouette kicks a ball, camera zooms into the strike,
- * then the overlay peels away into the page. Pure CSS timeline + light JS for
- * skip / session gate / reduced-motion. Decorative — skipped entirely when
- * prefers-reduced-motion is set.
+ * One-shot home splash: Iconscout Olympic Athlete Lottie plays (sped up),
+ * the stage zooms in, then the overlay peels into the page. Skipped under
+ * prefers-reduced-motion. Favicon uses a cleaned still of the same figure —
+ * browsers cannot play Lottie in the tab icon.
  */
 export function KickIntro() {
   const wantsPlay = useSyncExternalStore(subscribeNoop, shouldPlayIntro, () => false);
@@ -82,36 +86,16 @@ export function KickIntro() {
   return (
     <div className="kick-intro" role="dialog" aria-modal="true" aria-label="Aarohan opening sequence">
       <div className="kick-intro__stage" aria-hidden="true">
-        <div className="kick-intro__pitch" />
-        <svg className="kick-intro__scene" viewBox="0 0 360 220" fill="none">
-          {/* Player — geometric silhouette, kicking leg rotates from the hip */}
-          <g className="kick-intro__player">
-            <circle cx="128" cy="62" r="14" fill="currentColor" />
-            <path
-              d="M118 78c2 28 6 46 10 62h18c2-18 4-40 2-62l-8-4-22 4z"
-              fill="currentColor"
-            />
-            {/* Plant leg */}
-            <path d="M136 138l6 46h12l-2-48-16 2z" fill="currentColor" />
-            {/* Kicking leg (group rotates) */}
-            <g className="kick-intro__leg">
-              <path d="M140 132c18 8 36 22 48 38l-10 10c-14-14-30-26-46-32l8-16z" fill="currentColor" />
-              <path d="M178 168l22 18-8 10-24-16 10-12z" fill="currentColor" />
-            </g>
-            <path d="M122 92l-28 18 6 10 30-14-8-14z" fill="currentColor" />
-          </g>
-          {/* Ball */}
-          <g className="kick-intro__ball">
-            <circle cx="214" cy="178" r="14" fill="var(--color-paper)" />
-            <path
-              d="M214 164v28M200 178h28M205 168l18 20M223 168l-18 20"
-              stroke="var(--color-charcoal)"
-              strokeWidth="1.5"
-              opacity="0.45"
-            />
-          </g>
-        </svg>
-        <div className="kick-intro__flare" />
+        <Lottie
+          src={ATHLETE_SRC}
+          autoplay
+          loop={false}
+          speed={LOTTIE_SPEED}
+          className="kick-intro__lottie"
+          subscriptions={{
+            [LottieSubscription.complete]: finish,
+          }}
+        />
       </div>
 
       <p className="kick-intro__brand">
