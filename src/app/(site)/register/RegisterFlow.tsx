@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronDown, Lock } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { publicConfig } from "@/config/env";
 import { COLLEGES } from "@/data/colleges";
 import { sportsForGender, sportShortLabel } from "@/data/sports";
@@ -11,7 +11,22 @@ import { registrationMessage, submitRegistration } from "@/lib/appwrite/register
 import type { RegistrationRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatInr } from "@/lib/format";
-import { canUpdateRegistration, GENDER_VALUES, normalizePhone, type GenderValue } from "@/lib/registration";
+import {
+  canUpdateRegistration,
+  clampRegistrationDraft,
+  collegeFieldMessage,
+  GENDER_VALUES,
+  genderFieldMessage,
+  inspectPhoneInput,
+  nameFieldMessage,
+  phoneFieldMessage,
+  rollNoFieldMessage,
+  sportsFieldMessage,
+  validateRegistrationInput,
+  VALIDATION_MESSAGES,
+  type GenderValue,
+  type RegistrationField,
+} from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { SlashLoader } from "@/components/Wordmark";
 import { SignInPanel } from "@/components/SignInPanel";
@@ -19,6 +34,17 @@ import { PhotoHead } from "@/components/PhotoHead";
 import { PHOTO_ATHLETICS } from "@/data/placeholders";
 
 const GENDER_LABEL: Record<GenderValue, string> = { male: "Male", female: "Female" };
+
+type FormFields = {
+  name: string;
+  rollNo: string;
+  phone: string;
+  collegeId: string;
+  gender: GenderValue | "";
+  sports: string[];
+};
+
+type FieldErrors = Partial<Record<Exclude<RegistrationField, "email">, string>>;
 
 /** Photo header on top, then whatever the page needs under it. */
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
@@ -87,65 +113,156 @@ export function RegisterFlow() {
   return <RegisterForm />;
 }
 
+function fieldErrorId(base: string) {
+  return `${base}-error`;
+}
+
 function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow; editing?: boolean }) {
   const { user, setDisplayName } = useAuth();
   const router = useRouter();
   const email = user?.email ?? "";
+  const formId = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const rollRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const collegeRef = useRef<HTMLSelectElement>(null);
 
-  const [name, setName] = useState(user?.name ?? "");
-  const [rollNo, setRollNo] = useState(initial?.rollNo ?? "");
-  const [phone, setPhone] = useState(initial?.phone ?? "");
-  const [college, setCollege] = useState(initial?.collegeId ?? "");
-  const [gender, setGender] = useState<GenderValue | "">(
-    initial?.gender === "male" || initial?.gender === "female" ? initial.gender : "",
+  const [fields, setFields] = useState<FormFields>(() =>
+    clampRegistrationDraft({
+      name: user?.name ?? "",
+      rollNo: initial?.rollNo ?? "",
+      phone: initial?.phone ?? "",
+      collegeId: initial?.collegeId ?? "",
+      gender: initial?.gender === "male" || initial?.gender === "female" ? initial.gender : "",
+      sports: initial?.sports ?? [],
+    }),
   );
-  const [sports, setSports] = useState<string[]>(initial?.sports ?? []);
+  const [touched, setTouched] = useState<Partial<Record<keyof FormFields, boolean>>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
   const paymentSettings = useResource(fetchPaymentSettings);
   const feeInr = paymentSettings.data?.amount ?? publicConfig.feeInr;
 
-  const events = gender ? sportsForGender(gender) : [];
+  const events = fields.gender ? sportsForGender(fields.gender) : [];
+  const phoneLive = inspectPhoneInput(fields.phone);
+
+  const errors: FieldErrors = {
+    name:
+      submitAttempted || touched.name ? (nameFieldMessage(fields.name) ?? undefined) : undefined,
+    rollNo:
+      submitAttempted || touched.rollNo
+        ? (rollNoFieldMessage(fields.rollNo) ?? undefined)
+        : undefined,
+    phone:
+      phoneFieldMessage(fields.phone, {
+        touched: Boolean(touched.phone),
+        submitAttempted,
+      }) ?? undefined,
+    collegeId:
+      submitAttempted || touched.collegeId
+        ? (collegeFieldMessage(fields.collegeId) ?? undefined)
+        : undefined,
+    gender:
+      submitAttempted || touched.gender
+        ? (genderFieldMessage(fields.gender) ?? undefined)
+        : undefined,
+    sports:
+      submitAttempted || touched.sports
+        ? (sportsFieldMessage(fields.sports, fields.gender) ?? undefined)
+        : undefined,
+  };
+
+  const patch = (partial: Partial<FormFields>) => {
+    setFormError("");
+    setFields((cur) => clampRegistrationDraft({ ...cur, ...partial }));
+  };
+
+  const markTouched = (key: keyof FormFields) => setTouched((t) => ({ ...t, [key]: true }));
 
   // Changing gender unticks anything that no longer fits.
   const pickGender = (g: GenderValue) => {
-    setGender(g);
+    markTouched("gender");
     const allowed = new Set(sportsForGender(g).map((s) => s.id));
-    setSports((cur) => cur.filter((id) => allowed.has(id)));
+    patch({
+      gender: g,
+      sports: fields.sports.filter((id) => allowed.has(id)),
+    });
   };
-  const toggleSport = (id: string) =>
-    setSports((cur) => (cur.includes(id) ? cur.filter((s) => s !== id) : [...cur, id]));
+
+  const toggleSport = (id: string) => {
+    markTouched("sports");
+    patch({
+      sports: fields.sports.includes(id)
+        ? fields.sports.filter((s) => s !== id)
+        : [...fields.sports, id],
+    });
+  };
+
+  const focusFirstInvalid = (next: FieldErrors) => {
+    if (next.name) nameRef.current?.focus();
+    else if (next.rollNo) rollRef.current?.focus();
+    else if (next.phone) phoneRef.current?.focus();
+    else if (next.collegeId) collegeRef.current?.focus();
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
-    if (name.trim().length < 2) return setError("Enter your full name.");
-    if (!rollNo.trim()) return setError("Enter your roll number.");
-    if (!normalizePhone(phone)) return setError("Enter a valid 10-digit mobile number.");
-    if (!college) return setError("Choose your IIM.");
-    if (!gender) return setError("Choose Male or Female.");
-    if (sports.length === 0) return setError("Pick at least one sport.");
+    setFormError("");
+    setSubmitAttempted(true);
+
+    const draft = clampRegistrationDraft(fields);
+    const clientErrors: FieldErrors = {
+      name: nameFieldMessage(draft.name) ?? undefined,
+      rollNo: rollNoFieldMessage(draft.rollNo) ?? undefined,
+      phone: phoneFieldMessage(draft.phone, { touched: true, submitAttempted: true }) ?? undefined,
+      collegeId: collegeFieldMessage(draft.collegeId) ?? undefined,
+      gender: genderFieldMessage(draft.gender) ?? undefined,
+      sports: sportsFieldMessage(draft.sports, draft.gender) ?? undefined,
+    };
+    if (Object.values(clientErrors).some(Boolean)) {
+      focusFirstInvalid(clientErrors);
+      return;
+    }
+
+    const parsed = validateRegistrationInput({
+      name: draft.name,
+      rollNo: draft.rollNo,
+      phone: draft.phone,
+      email,
+      collegeId: draft.collegeId,
+      gender: draft.gender,
+      sports: draft.sports,
+    });
+    if (!parsed.ok) {
+      setFormError(VALIDATION_MESSAGES[parsed.error]);
+      if (parsed.field !== "body" && parsed.field !== "email") {
+        focusFirstInvalid({ [parsed.field]: VALIDATION_MESSAGES[parsed.error] });
+      }
+      return;
+    }
+
     setBusy(true);
     try {
-      await submitRegistration({
-        name: name.trim(),
-        rollNo: rollNo.trim(),
-        phone,
-        email,
-        collegeId: college,
-        gender,
-        sports,
-      });
+      await submitRegistration(parsed.value);
       // The Function saved the name; this refreshes it in the signed-in session.
-      await setDisplayName(name.trim()).catch(() => undefined);
+      await setDisplayName(parsed.value.name).catch(() => undefined);
       router.push("/dashboard");
     } catch (err) {
-      setError(registrationMessage(err));
+      setFormError(registrationMessage(err));
       setBusy(false);
     }
   };
 
   const mb = "mb-3";
+  const nameErrId = fieldErrorId(`${formId}-name`);
+  const rollErrId = fieldErrorId(`${formId}-roll`);
+  const phoneErrId = fieldErrorId(`${formId}-phone`);
+  const phoneHelpId = `${formId}-phone-help`;
+  const collegeErrId = fieldErrorId(`${formId}-college`);
+  const genderErrId = fieldErrorId(`${formId}-gender`);
+  const sportsErrId = fieldErrorId(`${formId}-sports`);
+
   return (
     <form onSubmit={onSubmit} noValidate>
       <Frame title={editing ? "Update" : "Register"}>
@@ -158,60 +275,104 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
             </p>
           ) : null}
           <div className={mb}>
-            <label htmlFor="name" className="f-label">
+            <label htmlFor={`${formId}-name`} className="f-label">
               Name
             </label>
             <input
-              id="name"
+              ref={nameRef}
+              id={`${formId}-name`}
               autoComplete="name"
               placeholder="Full name as on college ID"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={fields.name}
+              maxLength={100}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? nameErrId : undefined}
+              onChange={(e) => patch({ name: e.target.value })}
+              onBlur={() => markTouched("name")}
               className="field"
             />
+            {errors.name ? (
+              <small id={nameErrId} role="alert" className="f-error">
+                {errors.name}
+              </small>
+            ) : null}
           </div>
 
           <div className={`${mb} grid grid-cols-2 gap-2.5`}>
             <div>
-              <label htmlFor="rollNo" className="f-label">
+              <label htmlFor={`${formId}-roll`} className="f-label">
                 Roll no
               </label>
               <input
-                id="rollNo"
+                ref={rollRef}
+                id={`${formId}-roll`}
                 autoComplete="off"
                 placeholder="e.g. 25B041"
-                value={rollNo}
-                onChange={(e) => setRollNo(e.target.value)}
+                value={fields.rollNo}
+                maxLength={32}
+                spellCheck={false}
+                aria-invalid={errors.rollNo ? true : undefined}
+                aria-describedby={errors.rollNo ? rollErrId : undefined}
+                onChange={(e) => patch({ rollNo: e.target.value })}
+                onBlur={() => markTouched("rollNo")}
                 className="field"
               />
+              {errors.rollNo ? (
+                <small id={rollErrId} role="alert" className="f-error">
+                  {errors.rollNo}
+                </small>
+              ) : null}
             </div>
             <div>
-              <label htmlFor="phone" className="f-label">
+              <label htmlFor={`${formId}-phone`} className="f-label">
                 Phone number
               </label>
               <input
-                id="phone"
+                ref={phoneRef}
+                id={`${formId}-phone`}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
                 placeholder="10-digit mobile"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                value={fields.phone}
+                maxLength={20}
+                spellCheck={false}
+                aria-invalid={errors.phone ? true : undefined}
+                aria-describedby={
+                  [errors.phone ? phoneErrId : null, !errors.phone ? phoneHelpId : null]
+                    .filter(Boolean)
+                    .join(" ") || undefined
+                }
+                onChange={(e) => patch({ phone: e.target.value })}
+                onBlur={() => markTouched("phone")}
                 className="field"
               />
+              {errors.phone ? (
+                <small id={phoneErrId} role="alert" className="f-error">
+                  {errors.phone}
+                </small>
+              ) : (
+                <small id={phoneHelpId} className="f-help">
+                  {phoneLive.issue === "ok"
+                    ? "Looks good."
+                    : phoneLive.issue === "incomplete" && phoneLive.nationalDigits.length > 0
+                      ? `${phoneLive.nationalDigits.length}/10 digits · +91 optional`
+                      : "Indian mobile · 10 digits, starts with 6–9"}
+                </small>
+              )}
             </div>
           </div>
 
           <div className={mb}>
-            <label htmlFor="email" className="f-label">
+            <label htmlFor={`${formId}-email`} className="f-label">
               Mail ID
             </label>
             <div className="relative">
               <input
-                id="email"
+                id={`${formId}-email`}
                 type="email"
                 readOnly
-                aria-describedby="email-help"
+                aria-describedby={`${formId}-email-help`}
                 value={email}
                 className="field"
               />
@@ -222,20 +383,27 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
                 className="text-fg-2 pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
               />
             </div>
-            <small id="email-help" className="f-help">
+            <small id={`${formId}-email-help`} className="f-help">
               From your sign-in. Can&apos;t be changed here.
             </small>
           </div>
 
           <div className={mb}>
-            <label htmlFor="college" className="f-label">
+            <label htmlFor={`${formId}-college`} className="f-label">
               College
             </label>
             <div className="relative">
               <select
-                id="college"
-                value={college}
-                onChange={(e) => setCollege(e.target.value)}
+                ref={collegeRef}
+                id={`${formId}-college`}
+                value={fields.collegeId}
+                aria-invalid={errors.collegeId ? true : undefined}
+                aria-describedby={errors.collegeId ? collegeErrId : undefined}
+                onChange={(e) => {
+                  markTouched("collegeId");
+                  patch({ collegeId: e.target.value });
+                }}
+                onBlur={() => markTouched("collegeId")}
                 className="field"
               >
                 <option value="" disabled>
@@ -254,20 +422,25 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
                 className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
               />
             </div>
+            {errors.collegeId ? (
+              <small id={collegeErrId} role="alert" className="f-error">
+                {errors.collegeId}
+              </small>
+            ) : null}
           </div>
 
           <div className={mb}>
-            <fieldset>
+            <fieldset aria-describedby={errors.gender ? genderErrId : undefined}>
               <legend className="f-label">Gender</legend>
               <div className="seg">
                 {GENDER_VALUES.map((g) => (
                   <label key={g}>
                     <input
                       type="radio"
-                      name="gender"
+                      name={`${formId}-gender`}
                       value={g}
                       className="sr-only"
-                      checked={gender === g}
+                      checked={fields.gender === g}
                       onChange={() => pickGender(g)}
                     />
                     {GENDER_LABEL[g]}
@@ -275,14 +448,19 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
                 ))}
               </div>
             </fieldset>
+            {errors.gender ? (
+              <small id={genderErrId} role="alert" className="f-error">
+                {errors.gender}
+              </small>
+            ) : null}
           </div>
 
-          <fieldset>
+          <fieldset aria-describedby={errors.sports ? sportsErrId : undefined}>
             <legend className="f-label w-full">
               <span>Participating in</span>
-              <span className="text-link float-right">{sports.length} selected</span>
+              <span className="text-link float-right">{fields.sports.length} selected</span>
             </legend>
-            {gender ? (
+            {fields.gender ? (
               <>
                 <div className="chips-wrap">
                   {events.map((s) => (
@@ -290,26 +468,34 @@ function RegisterForm({ initial, editing = false }: { initial?: RegistrationRow;
                       <input
                         type="checkbox"
                         className="sr-only"
-                        checked={sports.includes(s.id)}
+                        checked={fields.sports.includes(s.id)}
                         onChange={() => toggleSport(s.id)}
                       />
-                      {sports.includes(s.id) ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}
+                      {fields.sports.includes(s.id) ? (
+                        <Check size={14} strokeWidth={3} aria-hidden="true" />
+                      ) : null}
                       {sportShortLabel(s.id)}
                     </label>
                   ))}
                 </div>
                 <small className="f-help">
-                  Showing the events open to {gender === "male" ? "men" : "women"}. Pick as many as you like.
+                  Showing the events open to {fields.gender === "male" ? "men" : "women"}. Pick as
+                  many as you like.
                 </small>
               </>
             ) : (
               <p className="f-help">Choose your gender to see the events you can enter.</p>
             )}
+            {errors.sports ? (
+              <small id={sportsErrId} role="alert" className="f-error">
+                {errors.sports}
+              </small>
+            ) : null}
           </fieldset>
 
-          {error ? (
+          {formError ? (
             <p role="alert" className="text-body mt-4 font-bold">
-              {error}
+              {formError}
             </p>
           ) : null}
         </div>
