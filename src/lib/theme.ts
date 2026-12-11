@@ -11,8 +11,9 @@ export type ThemeChoice = "light" | "dark" | "system";
 export const THEME_KEY = "aarohan-theme";
 
 /** Runs in <head> before first paint so the page never flashes the wrong theme.
- *  Also marks `js` early so Scrolltide reveal targets can hide without a flash of blank content. */
-export const THEME_INIT_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+ *  Also marks `js` early so Scrolltide reveal targets can hide without a flash of blank content,
+ *  and flags the one-shot kick intro so the overlay can cover first paint without a page flash. */
+export const THEME_INIT_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}try{if(!sessionStorage.getItem("aarohan-kick-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.kickIntro="pending"}catch(e){}`;
 
 const listeners = new Set<() => void>();
 
