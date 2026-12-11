@@ -2,6 +2,7 @@
 
 import { PageTitle } from "@/components/PageTitle";
 import { RequireStaff } from "@/components/RequireSession";
+import { SlashLoader } from "@/components/SlashLoader";
 import { Chip, CollegeBadge, EmptyState, StatusPill } from "@/components/ui";
 import { COLLEGES } from "@/data/colleges";
 import { SPORT_EVENTS, sportShortLabel } from "@/data/sports";
@@ -169,7 +170,7 @@ export function AdminHome() {
     return (
       <RequireStaff next="/admin">
         <PageTitle title="Admin" />
-        <p className="text-fg-2 text-body">Loading registrations...</p>
+        <SlashLoader label="Loading registrations" />
       </RequireStaff>
     );
   }

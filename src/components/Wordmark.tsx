@@ -20,15 +20,3 @@ export function Wordmark({ size = 24, slanted = true }: { size?: number; slanted
     </span>
   );
 }
-
-/** Branded loader: the slash mark's strokes rise in turn. */
-export function SlashLoader({ label = "Loading" }: { label?: string }) {
-  return (
-    <div role="status" aria-live="polite" className="flex flex-col items-start gap-3">
-      <SlashMark className="slash-loader" />
-      <span className="text-fg-2 text-caption font-bold tracking-[var(--tracking-date)] uppercase">
-        {label}
-      </span>
-    </div>
-  );
-}

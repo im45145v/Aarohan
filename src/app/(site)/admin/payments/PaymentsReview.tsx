@@ -9,7 +9,7 @@ import { paymentActionErrorMessage, reviewPayment } from "@/lib/appwrite/payment
 import type { PaymentRow, RegistrationRow } from "@/lib/appwrite/types";
 import { formatInr } from "@/lib/format";
 import { paymentEmailNotice } from "@/lib/participant-email";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { EmptyState, StatusPill } from "@/components/ui";
 
 type FilterTab = "pending" | "duplicate" | "verified" | "rejected" | "all";

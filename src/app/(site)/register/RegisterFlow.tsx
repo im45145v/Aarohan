@@ -28,7 +28,7 @@ import {
   type RegistrationField,
 } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { SignInPanel } from "@/components/SignInPanel";
 import { PhotoHead } from "@/components/PhotoHead";
 import { PHOTO_ATHLETICS } from "@/data/placeholders";

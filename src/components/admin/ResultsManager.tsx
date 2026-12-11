@@ -5,7 +5,7 @@ import { SPORT_EVENTS, sportShortLabel } from "@/data/sports";
 import { COLLEGES } from "@/data/colleges";
 import { fetchAllResults, saveEventResults, publishEventResults, deleteEventResults } from "@/lib/appwrite/admin";
 import { validateEventResults, groupResultsByEvent, draftToResultRows, type EventResultDraft } from "@/lib/appwrite/results";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 
 export function ResultsManager() {
   const [drafts, setDrafts] = useState<Map<string, EventResultDraft>>(new Map());

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { SlashLoader } from "./Wordmark";
+import { SlashLoader } from "./SlashLoader";
 
 /**
  * Client-side session gate. Appwrite sessions live in the browser, so the

@@ -18,7 +18,8 @@ import { canUpdateRegistration } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useStarred } from "@/lib/useStarred";
-import { SlashLoader, SlashMark } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
+import { SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { generateQrToken } from "@/lib/appwrite/check-in";
@@ -309,7 +310,7 @@ export function Dashboard() {
                 </div>
               ) : (
                 <div className="grid h-[150px] w-[150px] place-items-center">
-                  <SlashLoader />
+                  <SlashLoader label="" size={110} />
                 </div>
               )}
             </>

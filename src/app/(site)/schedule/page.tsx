@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { publicConfig } from "@/config/env";
 import { PHOTO_COURT } from "@/data/placeholders";
 import { VisibilityBar } from "@/components/VisibilityBar";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { Timeline } from "@/components/screens/Timeline";
 
 export const metadata: Metadata = { title: "Schedule" };

@@ -7,7 +7,7 @@ import { fetchVenues } from "@/lib/appwrite/data";
 import { createVenue, updateVenue, deleteVenue } from "@/lib/appwrite/admin";
 import type { VenueRow } from "@/lib/appwrite/types";
 import { useResource } from "@/lib/useResource";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { EmptyState } from "@/components/ui";
 
 type ViewMode = "list" | "edit";
