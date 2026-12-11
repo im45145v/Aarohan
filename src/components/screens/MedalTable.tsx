@@ -12,7 +12,7 @@ import { updatedParts } from "@/lib/format";
 import { computeStandings } from "@/lib/medals";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useResource } from "@/lib/useResource";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { CollegeBadge, EmptyState, MedalChip, MedalKey } from "@/components/ui";
 
 const REFRESH_MS = 30_000;

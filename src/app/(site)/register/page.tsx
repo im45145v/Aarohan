@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { RegisterFlow } from "./RegisterFlow";
 
 export const metadata: Metadata = { title: "Register" };

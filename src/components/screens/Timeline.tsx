@@ -9,7 +9,7 @@ import type { EventRow } from "@/lib/appwrite/types";
 import { festDayToday } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
 import { useStarred } from "@/lib/useStarred";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { Chip, EmptyState } from "@/components/ui";
 import { MatchCard, UpNextCard } from "./MatchCard";
 

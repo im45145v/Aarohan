@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { Callback } from "./Callback";
 
 export const metadata: Metadata = { title: "Signing in", robots: { index: false } };

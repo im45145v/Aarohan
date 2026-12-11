@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { VisibilityBar } from "@/components/VisibilityBar";
 import { PageTitle } from "@/components/PageTitle";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { VenueFinder } from "@/components/screens/VenueFinder";
 
 export const metadata: Metadata = { title: "Venue finder" };

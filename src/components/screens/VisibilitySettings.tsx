@@ -14,6 +14,7 @@ import {
 } from "@/lib/visibility";
 import { NavIcon } from "@/components/NavIcon";
 import { LevelIcon } from "@/components/VisibilityIcons";
+import { SlashLoader } from "@/components/SlashLoader";
 
 /**
  * Admin settings: one card per page with a four-option control and a line
@@ -27,7 +28,7 @@ export function VisibilitySettings() {
   const [message, setMessage] = useState("");
   const confirmRef = useRef<HTMLDialogElement>(null);
 
-  if (!nav.ready) return <p className="text-fg-2 text-body">Loading…</p>;
+  if (!nav.ready) return <SlashLoader label="Loading settings" />;
 
   const saved = nav.visibility;
   const current = (k: PageKey): VisibilityLevel => draft[k] ?? saved[k];

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { EmptyState } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { safeNext } from "@/lib/auth/safeNext";

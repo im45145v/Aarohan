@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { UpiPayPreview } from "@/components/screens/UpiPayPreview";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { fetchPaymentSettings } from "@/lib/appwrite/data";
 import {
   paymentSettingsErrorMessage,

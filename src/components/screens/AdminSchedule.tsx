@@ -9,7 +9,7 @@ import { createEvent, updateEvent, deleteEvent, updateLiveScore } from "@/lib/ap
 import type { EventRow, EventStatus, VenueRow, CollegeRow } from "@/lib/appwrite/types";
 import { timeIST } from "@/lib/format";
 import { useResource } from "@/lib/useResource";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { EmptyState, CollegeBadge } from "@/components/ui";
 
 type ViewMode = "list" | "edit" | "quick-score";

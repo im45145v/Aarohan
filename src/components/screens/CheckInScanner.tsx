@@ -7,7 +7,7 @@ import { sportShortLabel } from "@/data/sports";
 import { markCheckIn, verifyQrToken, type VerifyQrResult } from "@/lib/appwrite/check-in";
 import { canMarkCheckIn, isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { formatInr } from "@/lib/format";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { StatusPill } from "@/components/ui";
 
 type ScanState = "idle" | "scanning" | "processing" | "result";

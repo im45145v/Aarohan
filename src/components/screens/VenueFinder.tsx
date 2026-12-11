@@ -7,7 +7,7 @@ import { fetchEvents, fetchVenues } from "@/lib/appwrite/data";
 import type { EventRow, VenueRow } from "@/lib/appwrite/types";
 import { useNavState } from "@/lib/VisibilityProvider";
 import { useResource } from "@/lib/useResource";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { Chip, EmptyState, Kicker } from "@/components/ui";
 
 const OUTLINE = "border-2 border-line";

@@ -5,7 +5,7 @@ import { useCallback, useState, type ChangeEvent } from "react";
 import { PageTitle } from "@/components/PageTitle";
 import { RequireStaff } from "@/components/RequireSession";
 import { Chip, CollegeBadge, EmptyState, StatusPill } from "@/components/ui";
-import { SlashLoader } from "@/components/Wordmark";
+import { SlashLoader } from "@/components/SlashLoader";
 import { COLLEGES, collegeBySlug } from "@/data/colleges";
 import { sportShortLabel } from "@/data/sports";
 import { useAuth } from "@/lib/auth/AuthProvider";
