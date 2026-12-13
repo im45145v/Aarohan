@@ -7,7 +7,8 @@
  * Privacy (DPDP Act): registrations hold the participant's roll no, phone and email.
  * Only that participant, their college's POC team and admins can read the row
  * (row permissions). `gender` is private. No other table stores contact details.
- * Payments store Razorpay order/payment IDs only, never card or bank data.
+ * Payments store gateway order/payment IDs only (SBI ePay / Razorpay), never
+ * card or bank data.
  */
 import { Permission, Role } from "node-appwrite";
 import { SPORT_EVENT_IDS } from "../../src/data/sports";
@@ -224,15 +225,20 @@ export const SCHEMA: TableDef[] = [
       { type: "datetime", key: "submittedAt" },
       { type: "datetime", key: "reviewedAt" },
       { type: "varchar", key: "reviewedBy", size: 64 },
-      // Razorpay IDs only. Never card, bank or VPA details.
+      // Razorpay IDs only (deprecated path). Never card, bank or VPA details.
       { type: "varchar", key: "razorpayOrderId", size: 64 },
       { type: "varchar", key: "razorpayPaymentId", size: 64 },
+      // SBI ePay Aggregator-Hosted IDs only. Never card, bank or VPA details.
+      { type: "varchar", key: "sbiOrderNo", size: 100 },
+      { type: "varchar", key: "sbiRefId", size: 64 },
     ],
     indexes: [
-      // Unique UTR blocks double-claims. Null UTRs (Razorpay rows) do not collide.
+      // Unique UTR blocks double-claims. Null UTRs (gateway rows) do not collide.
       { key: "utr_unique", type: "unique", columns: ["utr"] },
       { key: "registration", type: "key", columns: ["registrationId"] },
       { key: "rzp_order", type: "key", columns: ["razorpayOrderId"] },
+      { key: "sbi_order", type: "unique", columns: ["sbiOrderNo"] },
+      { key: "sbi_ref", type: "key", columns: ["sbiRefId"] },
     ],
   },
   {
@@ -260,14 +266,17 @@ export const SCHEMA: TableDef[] = [
     permissions: [Permission.read(Role.users()), Permission.update(admins)],
     rowSecurity: true,
     columns: [
-      { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "manual_upi" },
+      { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "sbi_epay" },
       { type: "varchar", key: "upiId", size: 128 },
       { type: "varchar", key: "payeeName", size: 128 },
       { type: "float", key: "amount", min: 0, default: 942.82 },
+      // Deprecated gateway switch (kept for schema; runtime ignores it).
       { type: "boolean", key: "razorpayEnabled", default: false },
+      // Primary gateway switch for SBI ePay.
+      { type: "boolean", key: "sbiEpayEnabled", default: true },
       // Participant-facing help under the Dashboard pay card.
       { type: "varchar", key: "instructions", size: 512 },
-      // Optional UPI `tn` embedded in the pay QR / deep link.
+      // Optional UPI `tn` embedded in the pay QR / deep link (deprecated path).
       { type: "varchar", key: "upiNote", size: 80 },
       // Row `visibility`: who may see each page. hidden | staff | participants | public.
       { type: "varchar", key: "venues", size: 16 },

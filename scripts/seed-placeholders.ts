@@ -92,11 +92,12 @@ async function main() {
   }
 
   const payment = {
-    activeMode: "manual_upi",
+    activeMode: "sbi_epay",
     upiId: requireEnv("SEED_UPI_ID"),
     payeeName: requireEnv("SEED_PAYEE_NAME"),
     amount: FEE_INR,
     razorpayEnabled: false,
+    sbiEpayEnabled: true,
   };
   try {
     await db.getRow({ databaseId: DATABASE_ID, tableId: TABLES.settings, rowId: SETTINGS_PAYMENT_ROW_ID });

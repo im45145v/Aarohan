@@ -10,7 +10,7 @@ schema as code, Function stubs. Features are placeholders with TODOs.
 ## Architecture
 
 ```
-Next.js 16 (App Router, TS strict, Tailwind v4)  ── deployed on Render
+Next.js 16 (App Router, TS strict, Tailwind v4)  ── deployed on Netlify
    │  appwrite (web SDK, public endpoint + project ID only)
    ▼
 Appwrite Cloud (sgp)
@@ -19,7 +19,8 @@ Appwrite Cloud (sgp)
    ├─ Teams: admins, poc-<college-slug> × 5
    ├─ Storage: college-logos (png/jpg/webp, 2 MB)
    └─ Functions (node-appwrite, secrets in Function env):
-        razorpay-create-order, razorpay-verify, razorpay-webhook,
+        sbi-epay-initiate, sbi-epay-callback,
+        razorpay-create-order, razorpay-verify, razorpay-webhook (deprecated stubs),
         set-college-logo, email-gateway-skeleton, generate-qr-token,
         verify-qr-token, mark-check-in
 ```
@@ -48,12 +49,14 @@ Copy `.env.example` to `.env.local`. Never commit real keys.
 | `NEXT_PUBLIC_SITE_URL`                                              | Render, local            | Canonical URL                                                                                                                                                  |
 | `NEXT_PUBLIC_APPWRITE_ENDPOINT`                                     | Render, local            | `https://sgp.cloud.appwrite.io/v1`                                                                                                                             |
 | `NEXT_PUBLIC_APPWRITE_PROJECT_ID`                                   | Render, local            | `6b141dff00334baf17d8`                                                                                                                                         |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Render                   | Razorpay publishable key ID                                                                                                                                    |
-| `COMMITTEE_EMAIL`                                                   | Render, Functions        | **One** value used as SMTP sender, approval-email reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
-| `APPWRITE_API_KEY`                                                  | Functions, local scripts | Server key. Never `NEXT_PUBLIC_`, never in production env                                                                                                      |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Razorpay server credentials                                                                                                                                    |
-| `NEXT_PUBLIC_FEE_INR`                                               | Render, local            | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                                   |
-| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment`; never read by app code                                                                                                        |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`                                       | Netlify (unused)         | Deprecated Razorpay publishable key ID (stubs only)                                                                                                            |
+| `COMMITTEE_EMAIL`                                                   | Netlify, Functions       | **One** value used as SMTP sender, approval-email reply-to and privacy contact. Now `malla.ashish25b@iimranchi.ac.in`, later `sport.committee@iimranchi.ac.in` |
+| `APPWRITE_API_KEY`                                                  | Functions, scripts, Netlify callback relay | Server key. Never `NEXT_PUBLIC_`. Required on Netlify for `/api/payments/sbi/callback`                                                          |
+| `SBI_EPAY_MERCHANT_ID`, `SBI_EPAY_MERCHANT_KEY`, `SBI_EPAY_MODE`    | Functions only           | SBI ePay merchant credentials (`test` or `live`). AES key never in the browser                                                                                 |
+| `SBI_EPAY_AGGREGATOR_ID`, `SBI_EPAY_ACCOUNT_IDENTIFIER`             | Functions only           | Optional; aggregator defaults to `SBIEPAY`                                                                                                                     |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Functions only           | Deprecated Razorpay credentials (stubs return 503)                                                                                                             |
+| `NEXT_PUBLIC_FEE_INR`                                               | Netlify, local           | Per-person fee shown on public pages (default 942.82; the source of truth for payment is `settings/payment`)                                                   |
+| `SEED_UPI_ID`, `SEED_PAYEE_NAME`                                    | local seed only          | Written into `settings/payment` for a future UPI re-enable; never read by live checkout                                                                        |
 
 `COMMITTEE_EMAIL` is the committee's single address (SMTP sender, reply-to).
 
@@ -151,23 +154,27 @@ then remove the placeholder member and user.
 
 ## Payments
 
-- **Manual UPI is the default.** UPI ID, payee name, fee, optional UPI note
-  and participant instructions live in the `settings/payment` row. Admins
-  edit them on `/admin/settings` (Payment section, with a live QR preview)
-  through the `set-payment` Function. The dashboard builds the pay QR and
-  `upi://` deep link from those fields — never hardcoded VPAs. Register
-  shows `settings.amount` when available, otherwise `NEXT_PUBLIC_FEE_INR`.
-- **Razorpay** sits behind the admin switch (`razorpayEnabled`, `activeMode`).
-  We store only Razorpay order and payment IDs. Never card, bank or VPA data.
-- **Email gateway** is a skeleton for matching UTRs from UPI alert emails.
+- **SBI ePay is the live gateway** (`activeMode=sbi_epay`, `sbiEpayEnabled`).
+  Fee, payee name and participant instructions live in `settings/payment`
+  (edited on `/admin/settings` via `set-payment`). After POC approval, the
+  dashboard starts checkout through `sbi-epay-initiate` (amount from settings
+  only). The browser POSTs opaque `EncryptTrans` to SBI; the bank returns to
+  `/api/payments/sbi/callback`, which relays `encData` to `sbi-epay-callback`.
+  That Function decrypts, **double-verifies** with SBI `statusQuery`, checks
+  order id + amount, then marks the payment `verified`. We store only
+  `sbiOrderNo` and `sbiRefId` — never card, bank or VPA data.
+- **Manual UPI and Razorpay are deprecated but not deleted.** Schema fields,
+  Functions and UI remnants stay. `submit-utr` and Razorpay stubs refuse
+  traffic (`mode_disabled` / `razorpay_deprecated`). Admin cannot activate
+  those modes until `ACTIVE_PAYMENT_MODES` in `src/lib/appwrite/ids.ts` is
+  widened again.
+- **Email gateway** remains a skeleton for future UTR matching.
 - `payment_events` is an audit log of `actor`, `action`, `paymentRef`, `at`
   only, written through `functions/_shared/log-payment-event.ts`.
-- `payments.utr` has a unique index, so the same UTR can't be claimed twice
-  (null UTRs on Razorpay rows don't collide).
-- When an admin verifies or rejects a payment, `review-payment` emails the
-  participant. A rejection includes the reason and a link to submit a new UTR.
-  The review is kept if the email cannot be sent. The function needs the same
-  Messaging provider, `COMMITTEE_EMAIL` and `NEXT_PUBLIC_SITE_URL`.
+- `payments.utr` / `sbiOrderNo` unique indexes block double-claims (nulls on
+  unused columns do not collide).
+- `review-payment` still lets admins verify/reject edge cases and emails the
+  participant. Needs Messaging, `COMMITTEE_EMAIL` and `NEXT_PUBLIC_SITE_URL`.
 
 ## Privacy rules (DPDP Act)
 
@@ -183,7 +190,7 @@ then remove the placeholder member and user.
   `src/lib/appwrite/permissions.ts`.
 - Results become public only when published (row gets `read("any")`).
 - Keys only in Function env. The browser gets only the public endpoint,
-  project ID and Razorpay key ID.
+  project ID (and a deprecated Razorpay key ID slot).
 - No participant photos yet.
 
 ## Registration and teams

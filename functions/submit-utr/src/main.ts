@@ -1,20 +1,24 @@
 /**
- * submit-utr
+ * submit-utr (DEPRECATED path — kept for re-enable)
  *
- * Validates and records a UTR (UPI Transaction Reference) for a registration's
- * payment. This Function:
+ * Manual UPI UTR submission. Currently refused unless settings/payment has
+ * activeMode = "manual_upi" again (ACTIVE_PAYMENT_MODES must also include it).
+ * While SBI ePay is the live gateway this Function returns mode_disabled.
+ *
+ * Historical behaviour:
  * - requires the caller to own the registration (via x-appwrite-user-id)
  * - validates the UTR format (exactly 12 digits)
- * - flags duplicates: if the same UTR is already used on another payment row,
- *   the new one gets status "duplicate_flagged" rather than being rejected
- * - creates or updates the payment row as "pending_review" (or "duplicate_flagged")
- * - logs the submission through _shared/log-payment-event.ts
- *
- * Deploy as Function ID "submit-utr", runtime Node, execute access "users",
- * env APPWRITE_API_KEY with databases/tables rows read+write.
+ * - rejects UTRs already claimed by another registration
+ * - creates or updates the payment row as "pending_review"
+ * - logs through _shared/log-payment-event.ts
  */
 import { ID, Query, TablesDB } from "node-appwrite";
-import { DATABASE_ID, TABLES } from "../../../src/lib/appwrite/ids";
+import {
+  DATABASE_ID,
+  isActivePaymentMode,
+  SETTINGS_PAYMENT_ROW_ID,
+  TABLES,
+} from "../../../src/lib/appwrite/ids";
 import { functionClient } from "../../_shared/appwrite";
 import { logPaymentEvent } from "../../_shared/log-payment-event";
 import type { FnContext } from "../../_shared/types";
@@ -40,6 +44,22 @@ export default async function main({ req, res, error }: FnContext) {
   const db = new TablesDB(client);
 
   try {
+    const settings = await db.getRow({
+      databaseId: DATABASE_ID,
+      tableId: TABLES.settings,
+      rowId: SETTINGS_PAYMENT_ROW_ID,
+    });
+    if (String(settings.activeMode) !== "manual_upi" || !isActivePaymentMode(settings.activeMode)) {
+      return res.json(
+        {
+          ok: false,
+          error: "mode_disabled",
+          message: "Manual UPI is deprecated. Pay with SBI ePay from the dashboard.",
+        },
+        403,
+      );
+    }
+
     // Check caller owns the registration
     const reg = await db.getRow({
       databaseId: DATABASE_ID,

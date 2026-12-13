@@ -214,19 +214,20 @@ export const FIXTURE_PAYMENT: PaymentRow = {
   $id: "pay1",
   ...base,
   registrationId: "reg0142",
-  mode: "manual_upi",
+  mode: "sbi_epay",
   amount: 942.82,
-  status: "pending_review",
-  utr: "123456789012",
+  status: "pending",
+  sbiOrderNo: "pay1",
   submittedAt: "2026-12-15T10:30:00Z",
 };
 export const FIXTURE_SETTINGS: PaymentSettings = {
-  activeMode: "manual_upi",
+  activeMode: "sbi_epay",
   upiId: "fixture@example",
   payeeName: "Fixture Payee",
   amount: 942.82,
   razorpayEnabled: false,
-  instructions: "After paying, copy the 12-digit UTR from your UPI app and submit it on the dashboard.",
+  sbiEpayEnabled: true,
+  instructions: "You will be redirected to SBI ePay to complete the registration fee securely.",
   upiNote: "Aarohan 3.0",
 };
 

@@ -33,7 +33,10 @@ export const publicConfig = {
     visibility: process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_DEV_VISIBILITY ?? "") : "",
   },
   razorpay: {
-    /** Publishable key ID only. The secret never leaves Function env. */
+    /**
+     * Deprecated publishable key ID (Razorpay stubs only). Prefer SBI ePay.
+     * The secret never leaves Function env.
+     */
     keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? "",
   },
 } as const;

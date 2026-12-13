@@ -35,11 +35,17 @@ export const APPROVE_REGISTRATION_FUNCTION_ID = "approve-registration";
 /** Staff Function that resolves Appwrite account names for registration cards. */
 export const RESOLVE_PARTICIPANT_NAMES_FUNCTION_ID = "resolve-participant-names";
 
-/** Participant Function that records a UTR for manual UPI payment. */
+/** Participant Function that records a UTR for manual UPI payment (deprecated). */
 export const SUBMIT_UTR_FUNCTION_ID = "submit-utr";
 
 /** Admin-only Function that verifies or rejects a payment. */
 export const REVIEW_PAYMENT_FUNCTION_ID = "review-payment";
+
+/** Participant Function that starts an SBI ePay Aggregator-Hosted checkout. */
+export const SBI_EPAY_INITIATE_FUNCTION_ID = "sbi-epay-initiate";
+
+/** Public Function that finalises an SBI ePay callback (double-verify + mark paid). */
+export const SBI_EPAY_CALLBACK_FUNCTION_ID = "sbi-epay-callback";
 
 /** Function that generates a signed QR token for the authenticated user's pass. */
 export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";
@@ -53,7 +59,16 @@ export const MARK_CHECK_IN_FUNCTION_ID = "mark-check-in";
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;
-export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway"] as const;
+/**
+ * All modes that may exist on payment/settings rows. Kept for schema history.
+ * Runtime enablement is `ACTIVE_PAYMENT_MODES` — everything else is deprecated
+ * (code kept, not selectable / not accepted by gateways).
+ */
+export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway", "sbi_epay"] as const;
+/** Currently live checkout mode(s). Flip this when re-enabling UPI/Razorpay. */
+export const ACTIVE_PAYMENT_MODES = ["sbi_epay"] as const;
+export const DEPRECATED_PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway"] as const;
+export const DEFAULT_PAYMENT_MODE = "sbi_epay" as const;
 export const PAYMENT_STATUS = [
   "pending",
   "pending_review",
@@ -72,3 +87,12 @@ export const GENDERS = ["male", "female"] as const;
 
 export type Medal = (typeof MEDALS)[number];
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
+export type ActivePaymentMode = (typeof ACTIVE_PAYMENT_MODES)[number];
+
+export function isActivePaymentMode(value: unknown): value is ActivePaymentMode {
+  return typeof value === "string" && (ACTIVE_PAYMENT_MODES as readonly string[]).includes(value);
+}
+
+export function isDeprecatedPaymentMode(value: unknown): boolean {
+  return typeof value === "string" && (DEPRECATED_PAYMENT_MODES as readonly string[]).includes(value);
+}

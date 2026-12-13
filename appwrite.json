@@ -75,6 +75,42 @@
       }
     },
     {
+      "$id": "sbi-epay-initiate",
+      "name": "sbi-epay-initiate",
+      "runtime": "node-20.0",
+      "execute": ["users"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/sbi-epay-initiate",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "NEXT_PUBLIC_SITE_URL": "",
+        "SBI_EPAY_MODE": "test",
+        "SBI_EPAY_MERCHANT_ID": "",
+        "SBI_EPAY_MERCHANT_KEY": "",
+        "SBI_EPAY_AGGREGATOR_ID": "SBIEPAY",
+        "SBI_EPAY_ACCOUNT_IDENTIFIER": "",
+        "SBI_EPAY_PAYMENT_URL": "",
+        "SBI_EPAY_VERIFICATION_URL": ""
+      }
+    },
+    {
+      "$id": "sbi-epay-callback",
+      "name": "sbi-epay-callback",
+      "runtime": "node-20.0",
+      "execute": ["any"],
+      "entrypoint": "dist/main.js",
+      "path": "functions/sbi-epay-callback",
+      "variables": {
+        "APPWRITE_API_KEY": "",
+        "NEXT_PUBLIC_SITE_URL": "",
+        "SBI_EPAY_MODE": "test",
+        "SBI_EPAY_MERCHANT_ID": "",
+        "SBI_EPAY_MERCHANT_KEY": "",
+        "SBI_EPAY_AGGREGATOR_ID": "SBIEPAY",
+        "SBI_EPAY_VERIFICATION_URL": ""
+      }
+    },
+    {
       "$id": "set-college-logo",
       "name": "set-college-logo",
       "runtime": "node-20.0",

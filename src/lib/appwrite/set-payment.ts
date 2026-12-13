@@ -65,6 +65,10 @@ export function paymentSettingsErrorMessage(e: unknown): string {
       instructions_too_long: "Instructions are too long (512 characters max).",
       upi_note_too_long: "UPI note is too long (80 characters max).",
       razorpay_disabled: "Turn on Razorpay before selecting that mode.",
+      razorpay_deprecated: "Razorpay is deprecated. SBI ePay is the live gateway.",
+      mode_deprecated: "That payment mode is deprecated. SBI ePay is the only live mode.",
+      mode_unavailable: "That payment mode is not available.",
+      sbi_epay_disabled: "Turn on SBI ePay before selecting that mode.",
       not_configured: "The system is not configured yet.",
       invalid_body: "Could not save those settings.",
     };

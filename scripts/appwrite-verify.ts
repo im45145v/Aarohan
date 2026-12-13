@@ -54,9 +54,12 @@ async function main() {
     tableId: TABLES.settings,
     rowId: SETTINGS_PAYMENT_ROW_ID,
   });
-  const { activeMode, upiId, payeeName, amount, razorpayEnabled } = s as Record<string, unknown>;
+  const { activeMode, upiId, payeeName, amount, razorpayEnabled, sbiEpayEnabled } = s as Record<
+    string,
+    unknown
+  >;
   console.log(
-    `settings/payment ${JSON.stringify({ activeMode, upiId, payeeName, amount, razorpayEnabled })}`,
+    `settings/payment ${JSON.stringify({ activeMode, upiId, payeeName, amount, razorpayEnabled, sbiEpayEnabled })}`,
   );
 }
 
