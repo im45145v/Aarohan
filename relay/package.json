@@ -1,0 +1,13 @@
+{
+  "name": "aarohan-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static-IP forwarder for bank API calls. No dependencies.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
