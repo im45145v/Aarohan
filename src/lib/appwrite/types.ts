@@ -93,6 +93,7 @@ export interface PaymentRow extends BaseRow {
   submittedAt?: string | null;
   reviewedAt?: string | null;
   reviewedBy?: string | null;
+  gatewayRef?: string | null;
 }
 
 export interface PaymentSettings {
