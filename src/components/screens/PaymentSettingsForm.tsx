@@ -133,6 +133,27 @@ export function PaymentSettingsForm() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="bg-bg-2 border-line rounded-2 space-y-3 border p-4" aria-label="Payment details">
           <label className="block">
+            <span className="text-caption text-fg-2 mb-1 block font-bold">Payment method</span>
+            <select
+              value={activeMode}
+              onChange={(e) => {
+                touch();
+                setActiveMode(e.target.value);
+              }}
+              className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
+            >
+              <option value="manual_upi">Manual UPI (participant submits a UTR)</option>
+              <option value="bank_gateway">Online via bank gateway (verified automatically)</option>
+              {activeMode !== "manual_upi" && activeMode !== "bank_gateway" ? (
+                <option value={activeMode}>{activeMode} (legacy)</option>
+              ) : null}
+            </select>
+            <span className="text-fg-3 text-caption mt-1 block">
+              Switch to the bank gateway only after the bank-pay Functions are deployed and tested.
+            </span>
+          </label>
+
+          <label className="block">
             <span className="text-caption text-fg-2 mb-1 block font-bold">UPI ID</span>
             <input
               type="text"

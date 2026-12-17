@@ -102,3 +102,16 @@ describe("validatePaymentSettingsInput", () => {
     if (!result.ok) assert.equal(result.error, "instructions_too_long");
   });
 });
+
+describe("bank gateway mode", () => {
+  it("accepts bank_gateway without a UPI ID", async () => {
+    const { validatePaymentSettingsInput } = await import("../src/lib/payment-settings");
+    const r = validatePaymentSettingsInput({
+      activeMode: "bank_gateway",
+      payeeName: "Aarohan",
+      amount: 942.82,
+    });
+    assert.equal(r.ok, true);
+    if (r.ok) assert.equal(r.value.activeMode, "bank_gateway");
+  });
+});

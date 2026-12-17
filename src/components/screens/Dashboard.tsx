@@ -13,7 +13,7 @@ import {
 } from "@/lib/appwrite/data";
 import type { EventRow, PaymentRow, PaymentSettings, RegistrationRow, VenueRow } from "@/lib/appwrite/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { timeIST } from "@/lib/format";
+import { formatInr, timeIST } from "@/lib/format";
 import { canUpdateRegistration } from "@/lib/registration";
 import { useResource } from "@/lib/useResource";
 import { useNavState } from "@/lib/VisibilityProvider";
@@ -23,7 +23,7 @@ import { SlashMark } from "@/components/Wordmark";
 import { DiamondStar, EmptyState, Kicker, StatusPill } from "@/components/ui";
 import { isPaymentVerifiedForCheckIn } from "@/lib/check-in-gate";
 import { generateQrToken } from "@/lib/appwrite/check-in";
-import { paymentActionErrorMessage, submitUtr } from "@/lib/appwrite/payments";
+import { goToBank, paymentActionErrorMessage, startBankPayment, submitUtr } from "@/lib/appwrite/payments";
 import { QrCode } from "./QrCode";
 import { UpiPayPreview } from "./UpiPayPreview";
 
@@ -145,6 +145,49 @@ function PaymentSection({ regId, payment, settings, onPaymentUpdate }: PaymentSe
           An admin will verify this shortly. Your gate pass works once payment is verified.
         </p>
       </section>
+    );
+  }
+
+  if (settings.activeMode === "bank_gateway") {
+    const failed = payment?.status === "failed";
+    async function handlePayOnline() {
+      setSubmitting(true);
+      setError("");
+      try {
+        goToBank(await startBankPayment(regId));
+      } catch (err) {
+        setError(paymentActionErrorMessage(err));
+        setSubmitting(false);
+      }
+    }
+    return (
+      <div className="mt-3 space-y-3">
+        {failed ? (
+          <section aria-label="Payment failed" className="bg-bg-2 border-line rounded-2 border p-3.5">
+            <p className="text-body font-bold">Payment did not go through</p>
+            <p className="text-fg-2 text-body mt-1">
+              Nothing was verified. If money left your account, it is returned by your bank. You can try again.
+            </p>
+          </section>
+        ) : null}
+        <section aria-label="Pay online" className="bg-bg-2 border-line rounded-2 border p-3.5">
+          <p className="text-body font-bold">Pay online</p>
+          <p className="text-fg-2 text-body mt-1">
+            Fee: <strong className="text-fg">{formatInr(amount)}</strong>. You will go to the bank&apos;s secure page and
+            come back here. Your pass unlocks as soon as the payment is confirmed.
+          </p>
+          {instructions ? <p className="text-fg-3 text-caption mt-1">{instructions}</p> : null}
+          {error ? <p className="text-caption mt-2 text-red-500">{error}</p> : null}
+          <button
+            type="button"
+            onClick={handlePayOnline}
+            disabled={submitting}
+            className="bg-gold text-ink rounded-1 mt-3 w-full px-4 py-2 font-bold disabled:opacity-50"
+          >
+            {submitting ? "Opening bank..." : failed ? "Try again" : "Pay online"}
+          </button>
+        </section>
+      </div>
     );
   }
 

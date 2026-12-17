@@ -177,6 +177,36 @@
         "APPWRITE_API_KEY": "",
         "QR_TOKEN_SECRET": ""
       }
+    },
+    {
+      "$id": "bank-pay-start",
+      "name": "bank-pay-start",
+      "runtime": "php-8.3",
+      "execute": ["users"],
+      "entrypoint": "src/start.php",
+      "path": "functions/bank-pay",
+      "scopes": ["databases.read", "tables.read", "rows.read", "rows.write"],
+      "variables": {
+        "PAYMENT_GATEWAY": "",
+        "MOCK_GATEWAY_SECRET": "",
+        "BANK_PAY_PUBLIC_URL": "",
+        "NEXT_PUBLIC_SITE_URL": ""
+      }
+    },
+    {
+      "$id": "bank-pay-callback",
+      "name": "bank-pay-callback",
+      "runtime": "php-8.3",
+      "execute": ["any"],
+      "entrypoint": "src/callback.php",
+      "path": "functions/bank-pay",
+      "scopes": ["databases.read", "tables.read", "rows.read", "rows.write"],
+      "variables": {
+        "PAYMENT_GATEWAY": "",
+        "MOCK_GATEWAY_SECRET": "",
+        "BANK_PAY_PUBLIC_URL": "",
+        "NEXT_PUBLIC_SITE_URL": ""
+      }
     }
   ]
 }

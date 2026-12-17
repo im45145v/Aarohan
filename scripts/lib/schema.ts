@@ -227,6 +227,8 @@ export const SCHEMA: TableDef[] = [
       // Razorpay IDs only. Never card, bank or VPA details.
       { type: "varchar", key: "razorpayOrderId", size: 64 },
       { type: "varchar", key: "razorpayPaymentId", size: 64 },
+      // Bank gateway transaction reference (mode bank_gateway). Never card, bank or VPA details.
+      { type: "varchar", key: "gatewayRef", size: 64 },
     ],
     indexes: [
       // Unique UTR blocks double-claims. Null UTRs (Razorpay rows) do not collide.

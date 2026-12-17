@@ -41,6 +41,12 @@ export const SUBMIT_UTR_FUNCTION_ID = "submit-utr";
 /** Admin-only Function that verifies or rejects a payment. */
 export const REVIEW_PAYMENT_FUNCTION_ID = "review-payment";
 
+/**
+ * Participant Function (execute access: users) that starts a bank-gateway payment and returns the
+ * form the browser submits to the bank. The bank calls back to the separate public `bank-pay-callback`.
+ */
+export const BANK_PAY_START_FUNCTION_ID = "bank-pay-start";
+
 /** Function that generates a signed QR token for the authenticated user's pass. */
 export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";
 
@@ -53,7 +59,7 @@ export const MARK_CHECK_IN_FUNCTION_ID = "mark-check-in";
 export const REGISTRATION_STATUS = ["pending", "approved", "rejected"] as const;
 export const EVENT_STATUS = ["scheduled", "live", "completed", "cancelled"] as const;
 export const MEDALS = ["gold", "silver", "bronze"] as const;
-export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway"] as const;
+export const PAYMENT_MODES = ["manual_upi", "razorpay", "email_gateway", "bank_gateway"] as const;
 export const PAYMENT_STATUS = [
   "pending",
   "pending_review",
