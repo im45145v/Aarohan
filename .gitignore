@@ -47,3 +47,6 @@ next-env.d.ts
 
 # functions build output
 /functions/*/dist/
+
+# PHP bank-pay Functions: kept locally, not published for now
+/functions/bank-pay/

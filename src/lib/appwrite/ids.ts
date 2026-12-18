@@ -47,6 +47,9 @@ export const REVIEW_PAYMENT_FUNCTION_ID = "review-payment";
  */
 export const BANK_PAY_START_FUNCTION_ID = "bank-pay-start";
 
+/** Public Function that signs in the allowlisted review accounts with a fixed code. Off unless NEXT_PUBLIC_TEST_LOGIN=1. */
+export const TEST_LOGIN_FUNCTION_ID = "test-login";
+
 /** Function that generates a signed QR token for the authenticated user's pass. */
 export const GENERATE_QR_TOKEN_FUNCTION_ID = "generate-qr-token";
 

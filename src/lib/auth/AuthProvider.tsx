@@ -16,6 +16,7 @@ import { pageForPath } from "@/lib/visibility";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { publicConfig } from "@/config/env";
 import { getAppwrite } from "@/lib/appwrite/client";
+import { isTestAccount, testLoginSecret } from "@/lib/appwrite/test-login";
 import { NO_ROLES, rolesFromTeamIds, mockTeamIds, type Roles } from "./roles";
 
 export interface SessionUser {
@@ -43,6 +44,7 @@ const AuthContext = createContext<AuthApi | null>(null);
 
 const MOCK_KEY = "aarohan:mock-session";
 const MOCK_CODE = "123456";
+const TEST_PREFIX = "test:";
 
 function mockRoles(email: string): Roles {
   return rolesFromTeamIds(mockTeamIds(email));
@@ -162,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       async requestOtp(email) {
         if (mock) return `mock:${email}`;
+        if (await isTestAccount(email)) return `${TEST_PREFIX}${email}`;
         const token = await need().account.createEmailToken({ userId: ID.unique(), email });
         return token.userId;
       },
@@ -169,6 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mock) {
           if (code !== MOCK_CODE) throw new Error("That code is not right.");
           window.sessionStorage.setItem(MOCK_KEY, userId.replace(/^mock:/, ""));
+        } else if (userId.startsWith(TEST_PREFIX)) {
+          const t = await testLoginSecret(userId.slice(TEST_PREFIX.length), code);
+          await need().account.createSession({ userId: t.userId, secret: t.secret });
         } else {
           await need().account.createSession({ userId, secret: code.trim() });
         }
