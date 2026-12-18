@@ -32,6 +32,8 @@ export const publicConfig = {
     /** e.g. "timeline=public,medals=staff" (unlisted pages are hidden). Replaces the Appwrite row in dev. */
     visibility: process.env.NODE_ENV !== "production" ? (process.env.NEXT_PUBLIC_DEV_VISIBILITY ?? "") : "",
   },
+  /** "1" turns on the fixed-code sign-in for the allowlisted review accounts (see functions/test-login). */
+  testLogin: process.env.NEXT_PUBLIC_TEST_LOGIN === "1",
   razorpay: {
     /** Publishable key ID only. The secret never leaves Function env. */
     keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? "",

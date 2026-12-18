@@ -20,7 +20,7 @@ export function PaymentSettingsForm() {
   const [amount, setAmount] = useState("");
   const [instructions, setInstructions] = useState("");
   const [upiNote, setUpiNote] = useState("");
-  const [activeMode, setActiveMode] = useState("manual_upi");
+  const [activeMode, setActiveMode] = useState("bank_gateway");
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const [loading, setLoading] = useState(true);
@@ -57,7 +57,7 @@ export function PaymentSettingsForm() {
       setAmount(next.amount);
       setInstructions(next.instructions);
       setUpiNote(next.upiNote);
-      setActiveMode(settings.activeMode || "manual_upi");
+      setActiveMode(settings.activeMode || "bank_gateway");
       setRazorpayEnabled(settings.razorpayEnabled === true);
       setSavedSnapshot(snapshotOf(next));
     } catch {
@@ -103,7 +103,7 @@ export function PaymentSettingsForm() {
       setAmount(next.amount);
       setInstructions(next.instructions);
       setUpiNote(next.upiNote);
-      setActiveMode(saved.activeMode || "manual_upi");
+      setActiveMode(saved.activeMode || "bank_gateway");
       setRazorpayEnabled(saved.razorpayEnabled === true);
       setSavedSnapshot(snapshotOf(next));
       setMessage("Saved. Participants will see these payment details on their dashboard.");
@@ -143,7 +143,7 @@ export function PaymentSettingsForm() {
               className="bg-bg border-line text-fg rounded-1 w-full border px-3 py-2.5 text-[15px]"
             >
               <option value="manual_upi">Manual UPI (participant submits a UTR)</option>
-              <option value="bank_gateway">Online via bank gateway (verified automatically)</option>
+              <option value="bank_gateway">Online via ICICI bank gateway (verified automatically)</option>
               {activeMode !== "manual_upi" && activeMode !== "bank_gateway" ? (
                 <option value={activeMode}>{activeMode} (legacy)</option>
               ) : null}

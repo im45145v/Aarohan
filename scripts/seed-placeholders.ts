@@ -92,7 +92,7 @@ async function main() {
   }
 
   const payment = {
-    activeMode: "manual_upi",
+    activeMode: "bank_gateway",
     upiId: requireEnv("SEED_UPI_ID"),
     payeeName: requireEnv("SEED_PAYEE_NAME"),
     amount: FEE_INR,

@@ -262,7 +262,7 @@ export const SCHEMA: TableDef[] = [
     permissions: [Permission.read(Role.users()), Permission.update(admins)],
     rowSecurity: true,
     columns: [
-      { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "manual_upi" },
+      { type: "enum", key: "activeMode", elements: PAYMENT_MODES, default: "bank_gateway" },
       { type: "varchar", key: "upiId", size: 128 },
       { type: "varchar", key: "payeeName", size: 128 },
       { type: "float", key: "amount", min: 0, default: 942.82 },
